@@ -2,7 +2,34 @@
 
 Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur PC Windows.
 
-## M2 — Vue 3D du village
+## M3 — Les trois tours
+
+La carte passe de 64 × 48 à 96 × 72 cases, soit 2,25 fois la surface initiale. La zone de départ conserve la halle, les quatre villageois et les douze soldats. La rivière compte six ponts. Les nouvelles régions abritent des ressources, des forêts et deux des trois camps.
+
+### Essai du jalon
+
+1. Fermer l’ancienne partie puis lancer **Jouer**. Appuyer sur T pour sélectionner les soldats bleus.
+2. Appuyer sur E pour voir la première tour rouge. Faire un clic droit sur la tour pour lancer l’assaut. Les défenseurs ripostent et les soldats engagent les adversaires proches. Un clic droit au sol donne un ordre de déplacement.
+3. Revenir avec H et ouvrir **Armée et recherches** avec B. Cliquer sur la carte de l’âge suivant ou sur une technologie pour la rechercher. Une seule recherche s’effectue à la fois.
+4. Cliquer sur une unité débloquée pour la former à la halle. Les files de soldats et de villageois partagent les places des maisons. Récolter les ressources nécessaires et agrandir le village.
+5. Les quatre âges débloquent successivement les Veilleurs d’ambre, les Arcs des landes, les Courriers cuirassés et les Foudres de bronze. Ces dernières ont un bonus contre les tours. Acier trempé augmente les dégâts, Mailles rivetées réduit les dégâts reçus et Systèmes de visée augmente la portée des tirs.
+6. Appuyer à nouveau sur E pour passer à la prochaine tour encore debout. La destruction des trois tours valide l’objectif de l’exercice. La partie reste ouverte.
+
+### Architecture et limites
+
+- `src/simulation/battle.gd` ajoute les équipes, les points de vie, les attaques au pas fixe, les pertes, la formation et les recherches. Les dégâts sont appliqués ensemble à la fin du pas. Les traits et boulets sont des effets visuels.
+- `data/unites.json` et `data/technologies.json` contiennent les caractéristiques, coûts et durées en pas. Les bâtiments économiques restent dans `data/economie.json`.
+- `src/simulation/world.gd` utilise désormais A* à coûts entiers avec distance de Manhattan. Les liens entre cases sont précalculés et invalidés lors des changements de bâtiments.
+- Les garnisons défendent leurs positions. Elles ne développent pas de village. Les modes contre IA, la destruction générale des bases et la victoire par merveille restent prévus pour la suite.
+- Tests complémentaires avec `tests/test_combat.gd` et `tests/test_progression.gd`. Ils couvrent les empreintes des assauts, les pertes, les refus d’achat, les déblocages, les bonus et l’objectif des trois tours. `tests/test_play.gd` contrôle également le recrutement et le ciblage à la souris.
+
+### Mesure graphique
+
+Lancer `godot --path . --script res://tests/mesure_200.gd` avec le rendu graphique. Essai local sous Windows, Godot 4.8 Compatibility, RTX 2070 SUPER, 1280 × 720. Sur cinq secondes après deux secondes de chauffe, 200 unités alliées dont 184 en allers-retours sur une case ont donné 63,2 images/s en moyenne et un 95e centile de 17,6 ms par image. Cette mesure courte n’établit pas 60 images/s constantes en bataille ou sur un autre PC.
+
+Prochaine étape après validation du producteur — M4, civilisations ottomane et française pilotées par données.
+
+## Historique M2 — Vue 3D du village
 
 Le producteur a confirmé la sortie des villageois encerclés et la construction des maisons et des fermes. Pour tester la refonte, fermer la partie puis rouvrir **Jouer**. Les commandes restent identiques. Zoomer avec la molette, déplacer les soldats sur le pont, puis sélectionner un villageois et choisir Maison ou Ferme. Un modèle translucide montre le bâtiment avant le clic sur un emplacement vert.
 
@@ -85,7 +112,7 @@ Objectif futur à mesurer sur une configuration documentée : 60 images par seco
 
 1. M1 réalisé. Carte, caméra, sélection, déplacements, recherche de chemin et évitement dans la simulation déterministe.
 2. M2. Village, récolte de nourriture, bois, pierre et or, construction et production.
-3. M3. Combat, quatre familles militaires, quatre âges et technologies.
+3. M3 réalisé. Combat, quatre familles militaires, quatre âges et technologies.
 4. M4. Ottomans et Français jouables à partir des données.
 
 Le cahier des charges s’interrompt à M5. Restent à planifier les Habsbourg d’Espagne, les Germains du Saint-Empire et les Chinois, le brouillard, les groupes, les victoires par destruction ou merveille, l’IA à trois difficultés, l’escarmouche, le multijoueur, les sauvegardes, le son et les tests de charge.

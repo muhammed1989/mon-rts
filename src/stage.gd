@@ -39,12 +39,6 @@ func setup(world) -> void:
 	var land := Land.new()
 	add_child(land)
 	land.setup(world)
-	for worker in [false,true]:
-		var body := Model.new()
-		body.body(worker)
-		var tool := Model.new()
-		tool.tool(worker)
-		templates[worker] = [body,tool]
 	var leg := Model.new()
 	leg.boot()
 	templates["leg"] = [leg]
@@ -61,14 +55,26 @@ func focus(center: Vector2, height: float, zoom: float) -> void:
 	camera.position = Land.ground(center/Land.S)+camera.basis.z*55
 
 
-func add_unit(worker: bool) -> void:
+func add_unit(u: Dictionary) -> void:
+	var key: String = u.kind+str(u.team)
+	if not templates.has(key):
+		var body := Model.new()
+		body.body(u.kind,u.team == 1)
+		var tool := Model.new()
+		tool.tool(u.kind)
+		templates[key] = [body,tool]
 	var figure := Node3D.new()
 	add_child(figure)
-	for model in templates[worker]:
+	for model in templates[key]:
 		figure.add_child(model.duplicate())
-	for s in [-1,1]:
+	for index in (4 if u.kind == "rider" else 2):
+		var s := -1 if index%2 == 0 else 1
 		var foot: Node3D = templates.leg[0].duplicate()
 		foot.position = Vector3(0.103*s,0.27,0)
+		if u.kind == "rider":
+			foot.position = Vector3(s*0.154,0.47,-0.29 if index < 2 else 0.29)
+			foot.scale.y = 1.75
+		foot.visible = u.kind not in ["engine","tower"]
 		figure.add_child(foot)
 	figures.append(figure)
 
@@ -112,14 +118,22 @@ func sync(view) -> void:
 		var u: Dictionary = scene_world.units[i]
 		var worker := u.has("worker")
 		if i >= figures.size():
-			add_unit(worker)
+			add_unit(u)
 		var figure: Node3D = figures[i]
+		figure.visible = u.hp > 0
+		if not figure.visible:
+			continue
 		figure.position = Land.ground(view.shown(i)/Land.S)
 		if scene_world.tile(u.next) == scene_world.BRIDGE or scene_world.tile(u.cell) == scene_world.BRIDGE:
 			figure.position.y = 0.104
 		var clock: float = scene_world.tick+view.accumulator
 		var step := sin(clock*PI/4) if u.cell != u.next else 0.0
+		var firing: float = maxf(0,1.0-(clock-u.last_fire)/8.0)
 		var yaw: float = u.face*0.42
+		if clock-u.last_fire < 24:
+			yaw = atan2(u.aim.x,u.aim.y)
+		if u.fixed:
+			continue
 		if u.cell != u.next:
 			yaw = atan2(u.next.x-u.cell.x,u.next.y-u.cell.y)
 		figure.rotation.y = lerp_angle(figure.rotation.y,yaw,0.28)
@@ -127,5 +141,14 @@ func sync(view) -> void:
 		var item := figure.get_child(1)
 		item.position = Vector3(0.257,0.465+absf(step)*0.042,0.137)
 		item.rotation.x = 0.85+sin(clock*0.43)*0.99 if worker and scene_world.working(i) else 0.13
+		if u.kind == "rider":
+			item.position.y += 0.48
+			figure.get_child(4).rotation.x = -0.62*step
+			figure.get_child(5).rotation.x = 0.62*step
+		if u.kind == "engine":
+			item.position = Vector3(0,0.7,0.2-firing*0.25)
+			item.rotation.x = -0.21
+		elif not worker:
+			item.rotation.x += firing*1.1
 		figure.get_child(2).rotation.x = 0.64*step
 		figure.get_child(3).rotation.x = -0.64*step

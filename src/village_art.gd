@@ -64,8 +64,42 @@ func building(kind: String) -> void:
 	bake()
 
 
-func body(worker: bool) -> void:
-	var cloth := Color("f68818") if worker else BLUE
+func body(kind: String, enemy: bool) -> void:
+	var worker := kind == "worker"
+	var heraldry := Color("d22226") if enemy else BLUE
+	if kind == "tower":
+		part("coat",Vector3(0,0.82,0),Vector3(1.48,1.64,1.48),Color("ab9380"))
+		part("drum",Vector3(0,1.56,0),Vector3(1.39,0.26,1.39),TIMBER)
+		for j in 8:
+			var a := j*PI/4
+			box(Vector3(0.55*sin(a),1.83,0.55*cos(a)),Vector3(0.24,0.39,0.25),PLASTER,Vector3(0,a,0))
+		box(Vector3(0,1.99,0),Vector3(0.067,1.6,0.067),TIMBER)
+		box(Vector3(0.37,2.54,0),Vector3(0.76,0.45,0.065),heraldry)
+		box(Vector3(0,0.97,0.63),Vector3(0.48,0.79,0.08),heraldry)
+		box(Vector3(0,1.02,0.69),Vector3(0.22,0.22,0.05),SUN,Vector3(0,0,PI/4))
+		bake()
+		return
+	if kind == "engine":
+		box(Vector3(0,0.32,0),Vector3(0.63,0.25,1.04),TIMBER)
+		for s in [-1,1]:
+			for z in [-0.29,0.29]:
+				part("drum",Vector3(s*0.36,0.25,z),Vector3(0.52,0.16,0.52),IRON,Vector3(0,0,PI/2))
+				part("drum",Vector3(s*0.45,0.25,z),Vector3(0.26,0.06,0.26),SUN,Vector3(0,0,PI/2))
+			box(Vector3(s*0.24,0.52,0),Vector3(0.13,0.33,0.5),BLUE)
+		bake()
+		return
+	if kind == "rider":
+		var bay := Color("914a26")
+		part("ball",Vector3(0,0.56,0),Vector3(0.54,0.56,1.12),bay)
+		part("ball",Vector3(0,0.84,0.37),Vector3(0.38,0.68,0.39),bay,Vector3(0.4,0,0))
+		part("ball",Vector3(0,1.04,0.56),Vector3(0.34,0.35,0.54),bay)
+		box(Vector3(0,0.99,0.68),Vector3(0.37,0.29,0.055),SUN)
+		box(Vector3(0,0.91,0.17),Vector3(0.16,0.53,0.12),TIMBER,Vector3(0.38,0,0))
+		box(Vector3(0,0.64,-0.05),Vector3(0.55,0.24,0.52),BLUE)
+		for s in [-1,1]:
+			part("cone",Vector3(s*0.11,1.25,0.46),Vector3(0.11,0.19,0.13),bay)
+		at(Vector3(0,0.48,-0.12))
+	var cloth := Color("f68818") if worker else heraldry
 	var skin := Color("f3af74")
 	part("coat",Vector3(0,0.41,0),Vector3(0.46,0.42,0.37),cloth)
 	part("drum",Vector3(0,0.4,0),Vector3(0.43,0.075,0.36),TIMBER)
@@ -85,15 +119,26 @@ func body(worker: bool) -> void:
 	else:
 		part("ball",Vector3(0,0.855,0),Vector3(0.48,0.36,0.48),Color("bacfdd"))
 		part("drum",Vector3(0,0.81,0),Vector3(0.54,0.064,0.54),IRON)
-		part("ball",Vector3(0,1.065,-0.07),Vector3(0.11,0.16,0.34),BLUE)
-		for i in 3:
+		part("ball",Vector3(0,1.065,-0.07),Vector3(0.11,0.16,0.34),heraldry)
+		for i in (0 if kind == "bow" else 3):
 			var d: float = [0.48,0.4,0.14][i]
-			part("drum",Vector3(-0.25,0.44,0.23+i*0.045),Vector3(d,0.07,d),[SUN,BLUE,SUN][i],Vector3(PI/2,-0.31,0))
+			part("drum",Vector3(-0.25,0.44,0.23+i*0.045),Vector3(d,0.07,d),[SUN,heraldry,SUN][i],Vector3(PI/2,-0.31,0))
 	bake()
 
 
-func tool(worker: bool) -> void:
-	if worker:
+func tool(kind: String) -> void:
+	if kind == "tower":
+		return
+	if kind == "engine":
+		part("drum",Vector3.ZERO,Vector3(0.36,1.44,0.36),Color("a96d30"),Vector3(PI/2,0,0))
+		part("drum",Vector3(0,0,0.7),Vector3(0.42,0.12,0.42),SUN,Vector3(PI/2,0,0))
+		part("drum",Vector3(0,0,0.77),Vector3(0.28,0.04,0.28),Color("201e23"),Vector3(PI/2,0,0))
+	elif kind == "bow":
+		for s in [-1,1]:
+			box(Vector3(0,s*0.225,0),Vector3(0.064,0.53,0.064),TIMBER,Vector3(-s*0.55,0,0))
+		box(Vector3(0,0,-0.13),Vector3(0.018,0.89,0.018),PLASTER)
+		box(Vector3(0,0,0.19),Vector3(0.03,0.03,0.69),SUN)
+	elif kind == "worker":
 		box(Vector3(0,0.08,0),Vector3(0.055,0.65,0.055),TIMBER)
 		box(Vector3(0,0.37,0),Vector3(0.16,0.16,0.32),IRON)
 	else:

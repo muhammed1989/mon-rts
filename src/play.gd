@@ -6,8 +6,13 @@ const S := Land.S
 const INK := Color("10252cf2")
 const GOLD := Color("ffce79")
 const IVORY := Color("fff3d4")
-var world := preload("res://src/simulation/village.gd").new()
+var world := preload("res://src/simulation/battle.gd").new()
 var stage := preload("res://src/stage.gd").new()
+const ARMY_BUTTON := Rect2(18,84,262,42)
+const CAMP_BUTTON := Rect2(288,84,219,42)
+const PANEL := Rect2(18,130,570,444)
+var menu := false
+var camp_index := -1
 var mode := ""
 var notice := ""
 var countdown := 0.0
@@ -100,6 +105,7 @@ func _process(delta: float) -> void:
 		world.advance()
 		accumulator -= 1.0
 	countdown -= delta
+	selection = selection.filter(world.owned)
 	stage.sync(self)
 	flash = maxf(0,flash-delta)
 	actors.queue_redraw()
@@ -114,6 +120,8 @@ func pick(a: Vector2, b: Vector2, additive: bool) -> void:
 	var closest := -1
 	var radius := 25.0
 	for i in world.units.size():
+		if not world.owned(i):
+			continue
 		var p := shown(i)-Vector2(0,16)
 		if clicked:
 			if p.distance_to(b) < radius:
@@ -143,13 +151,19 @@ func _input(e: InputEvent) -> void:
 		if help.visible:
 			return
 		match e.keycode:
+			KEY_B:
+				menu = not menu
+				mode = ""
+			KEY_E: next_camp()
 			KEY_V: command(0)
 			KEY_M: command(1)
 			KEY_F: command(2)
 			KEY_R: command(3)
 			KEY_H: command(4)
 			KEY_ESCAPE:
-				if mode != "":
+				if menu:
+					menu = false
+				elif mode != "":
 					mode = ""
 				elif selection.is_empty():
 					get_tree().quit()
@@ -161,7 +175,8 @@ func _input(e: InputEvent) -> void:
 				update_camera()
 			KEY_T:
 				mode = ""
-				selection = range(12)
+				selection = world.troops()
+				menu = false
 	if help.visible:
 		return
 	if e is InputEventMouseMotion:
@@ -186,6 +201,23 @@ func _input(e: InputEvent) -> void:
 				update_camera()
 		MOUSE_BUTTON_LEFT:
 			if e.pressed:
+				if ARMY_BUTTON.has_point(cursor):
+					menu = not menu
+					mode = ""
+					return
+				if CAMP_BUTTON.has_point(cursor):
+					next_camp()
+					return
+				if menu and PANEL.has_point(cursor):
+					for i in 8:
+						if row_box(i).has_point(cursor):
+							var key := military_key(i)
+							if world.rules.has(key):
+								world.request(key)
+								say(world.message)
+							return
+					return
+				menu = false
 				if show_build_menu() and build_panel().has_point(cursor):
 					for i in 2:
 						if build_choice(i).has_point(cursor):
@@ -211,6 +243,9 @@ func _input(e: InputEvent) -> void:
 				dragging = false
 				pick(anchor,local_point(cursor),e.shift_pressed)
 		MOUSE_BUTTON_RIGHT:
+			if e.pressed and menu:
+				menu = false
+				return
 			if e.pressed and mode != "":
 				mode = ""
 				countdown = 0
@@ -218,6 +253,16 @@ func _input(e: InputEvent) -> void:
 				return
 			elif e.pressed and not selection.is_empty():
 				var point := Vector2i((p/S).floor())
+				var enemy := enemy_at(p)
+				if on_map:
+					for id in world.camps:
+						if world.units[id].hp > 0 and shown(id).distance_to(p) < S*3:
+							enemy = id
+				if enemy >= 0:
+					targets = world.assault(selection,enemy)
+					say("Assaut lancé" if not targets.is_empty() else "Sélectionne les soldats avec T")
+					flash = 1.1
+					return
 				targets = world.assign(selection,point)
 				if world.deposits.has(point) and not world.workers(selection).is_empty():
 					say("Récolte    •    " + names[world.deposits[point]])
@@ -225,6 +270,7 @@ func _input(e: InputEvent) -> void:
 
 
 func draw_units() -> void:
+	draw_combat()
 	if flash > 0:
 		for slot in targets:
 			var dest := (Vector2(slot)+Vector2(0.5,0.5))*S
@@ -256,19 +302,26 @@ func draw_hud(h: Control) -> void:
 	h.draw_rect(Rect2(18,18,180,55),INK)
 	h.draw_rect(Rect2(18,18,4,55),GOLD)
 	label(h,Vector2(30,43),"Le gué d’Ambre",IVORY,19)
-	label(h,Vector2(30,62),"M2    •    VILLAGE",GOLD,13)
+	label(h,Vector2(30,62),"M3 • Âge %d" % world.age,GOLD,14)
 	var r := mini_rect()
 	h.draw_rect(r.grow(6),INK)
 	h.draw_texture_rect(overview,r,false)
 	var ratio := r.size/map_size()
 	for i in world.units.size():
-		h.draw_circle(r.position+shown(i)*ratio,3,GOLD if world.units[i].has("worker") else Color("193c89"))
+		var u: Dictionary = world.units[i]
+		if u.hp > 0:
+			var dot := r.position+shown(i)*ratio
+			if u.team == 0:
+				h.draw_circle(dot,3,GOLD if u.has("worker") else Color("193c89"))
+			else:
+				h.draw_circle(dot,5 if u.fixed else 2,Color("d72419"))
 	h.draw_rect(Rect2(r.position+(center-size/(2*zoom))*ratio,size/zoom*ratio).intersection(r),IVORY,false,2)
 	economy_hud(h)
+	draw_orders(h)
 
 
 func show_build_menu() -> bool:
-	return mode.is_empty() and not world.workers(selection).is_empty()
+	return not menu and mode.is_empty() and not world.workers(selection).is_empty()
 
 
 func build_panel() -> Rect2:
@@ -315,6 +368,7 @@ func action_box(i: int) -> Rect2:
 
 
 func command(i: int) -> void:
+	menu = false
 	mode = ""
 	countdown = 0
 	match i:
@@ -355,7 +409,7 @@ func economy_hud(h: Control) -> void:
 		label(h,Vector2(x+14,39),names[k],IVORY,14)
 		var amount := str(world.stock.get(k,0))
 		if i == 4:
-			amount = "%d / %d" % [world.units.size(),world.capacity]
+			amount = "%d / %d" % [world.population(),world.capacity]
 		label(h,Vector2(x+14,63),amount,GOLD,21)
 	var actions := ["V   Villageois","M   Maison","F   Ferme","R   Recruter","H   Halle"]
 	var details := ["Tout sélectionner",cost("house"),cost("farm"),cost("worker"),"Recentrer la vue"]
@@ -397,6 +451,10 @@ func economy_hud(h: Control) -> void:
 		var tag := Vector2(clampf(cursor.x+16,4,size.x-222),clampf(cursor.y-46,4,size.y-44))
 		h.draw_rect(Rect2(tag,Vector2(218,36)),INK)
 		label(h,tag+Vector2(10,24),hint,tint,16)
+	if mode == "" and not selection.is_empty() and world.units[selection[0]].kind != "worker":
+		msg = "Troupes : %d    •    E pour voir une tour    •    Clic droit sur un ennemi pour attaquer" % selection.size()
+	if world.research != "":
+		msg = "%s   •   Recherche en cours : %d s" % [world.rules[world.research].name,(world.study_left+19)/20]
 	if countdown > 0:
 		msg = notice
 	h.draw_rect(Rect2(18,size.y-129,932,39),INK)
@@ -404,3 +462,119 @@ func economy_hud(h: Control) -> void:
 	h.draw_rect(Rect2(size.x-309,size.y-84,291,66),INK)
 	label(h,Vector2(size.x-295,size.y-58),"T   Soldats     •     F1   Pause",GOLD,16)
 	label(h,Vector2(size.x-295,size.y-35),"Flèches   Caméra    •    Molette   Zoom",IVORY,14)
+
+
+func enemy_at(point: Vector2) -> int:
+	var found := -1
+	var closest := 100.0
+	for i in world.units.size():
+		var u: Dictionary = world.units[i]
+		if u.hp <= 0 or u.team == 0:
+			continue
+		var distance := point.distance_to(shown(i)-Vector2(0,37 if u.fixed else 16))
+		if u.fixed and absf(point.x-shown(i).x) < 29 and point.y > shown(i).y-105 and point.y < shown(i).y+9:
+			return i
+		if distance < closest and distance <= (46 if u.fixed else 29):
+			found = i
+			closest = distance
+	return found
+
+
+func next_camp() -> void:
+	mode = ""
+	for n in world.camps.size():
+		camp_index = (camp_index+1)%world.camps.size()
+		var id: int = world.camps[camp_index]
+		if world.units[id].hp > 0:
+			center = shown(id)
+			update_camera()
+			menu = false
+			say("Clic droit sur la tour rouge pour lancer l’assaut")
+			return
+	say("Les trois tours sont tombées")
+
+
+func military_key(i: int) -> String:
+	if i < 4:
+		return world.CORPS[i]
+	return "age"+str(world.age+1) if i == 4 else world.TECH[i-5]
+
+
+func row_box(i: int) -> Rect2:
+	return Rect2(29+278*(i/4),177+90*(i%4),269,83)
+
+
+func draw_orders(h: Control) -> void:
+	h.draw_rect(ARMY_BUTTON,INK)
+	h.draw_rect(ARMY_BUTTON,GOLD,false,1)
+	label(h,Vector2(30,111),"B   Armée et recherches   " + ("−" if menu else "+"),GOLD,16)
+	h.draw_rect(CAMP_BUTTON,INK)
+	label(h,Vector2(302,111),"E   Tours rouges   %d / 3" % world.conquered(),Color("ffb29c"),16)
+	if world.conquered() == 3:
+		h.draw_rect(Rect2(288,130,219,36),INK)
+		label(h,Vector2(304,154),"Objectif accompli",GOLD,17)
+	if not menu:
+		return
+	h.draw_rect(PANEL,INK)
+	h.draw_rect(PANEL,Color("be9c62"),false,1)
+	label(h,Vector2(32,161),"Former à la halle",IVORY,19)
+	label(h,Vector2(312,161),"Âges et technologies",IVORY,19)
+	for i in 8:
+		var key := military_key(i)
+		var r := row_box(i)
+		var pos := r.position
+		var done := key in world.known or not world.rules.has(key)
+		var rule: Dictionary = world.rules.get(key,{})
+		var locked := world.age < int(rule.get("age",0))
+		var bg := Color("244752") if not locked else Color("27353c")
+		h.draw_rect(r,bg.lightened(0.13) if r.has_point(cursor) else bg)
+		if done:
+			label(h,pos+Vector2(10,30),rule.get("name","Renaissance"),IVORY,17)
+			label(h,pos+Vector2(10,59),"Acquis" if i > 4 else "Dernier âge atteint",Color("a5efbb"),15)
+			continue
+		var title: String = rule.name
+		if i == 4:
+			title = "Âge %d • " % (world.age+1) + title
+		label(h,pos+Vector2(10,22),title,GOLD,16)
+		var effect := ""
+		if i < 4:
+			effect = "%s  •  %d PV  •  %d dégâts" % [rule.family,rule.hp,int(rule.damage)+(int(world.studies.steel.damage) if "steel" in world.known else 0)]
+		elif i == 4:
+			effect = ["Débloque les archers","Débloque la cavalerie","Débloque le siège"][world.age-1]
+		else:
+			effect = ["+%d dégâts" % rule.get("damage",0),"+%d armure" % rule.get("armor",0),
+				"+%d portée des tirs" % rule.get("reach",0)][i-5]
+		label(h,pos+Vector2(10,46),effect,IVORY,14)
+		var status := cost(key)
+		if locked:
+			status = "Âge %d requis" % rule.age
+		elif key == world.research:
+			status = "Recherche en cours"
+		label(h,pos+Vector2(10,70),status,Color("aacbd2"),14)
+	var line := "Clique sur une carte pour former une unité ou lancer une recherche."
+	if not world.recruits.is_empty():
+		line = "%s • %d s • %d en file" % [world.rules[world.recruits[0]].name,(world.training+19)/20,world.recruits.size()]
+	label(h,Vector2(32,557),line,IVORY,14)
+
+
+func draw_combat() -> void:
+	for i in world.units.size():
+		var u: Dictionary = world.units[i]
+		if u.hp == 0:
+			continue
+		var hp := int(world.army[u.kind].hp)
+		if u.team == 0 and not selection.has(i) and u.hp == hp:
+			continue
+		var pos := shown(i)-Vector2(19,111 if u.fixed else (64 if u.kind == "rider" else 48))
+		var tint := Color("ff5348") if u.team else Color("8deb8b")
+		if world.tick-u.last_hit < 4:
+			tint = Color.WHITE
+		actors.draw_rect(Rect2(pos,Vector2(38,6)),INK)
+		actors.draw_rect(Rect2(pos+Vector2.ONE,Vector2(36.0*u.hp/hp,4)),tint)
+	for shot in world.shots:
+		var t := clampf((world.tick+accumulator-int(shot[0]))/6.0,0,1)
+		var a := (Vector2(shot[1])+Vector2(0.5,0.5))*S
+		var b := (Vector2(shot[2])+Vector2(0.5,0.5))*S
+		var p := a.lerp(b,t)-Vector2(0,20+sin(PI*t)*34)
+		actors.draw_line(p,p-(b-a).normalized()*17,Color("ffdb82"),3,true)
+		actors.draw_circle(p,5 if shot[3] == "engine" else 3,INK)

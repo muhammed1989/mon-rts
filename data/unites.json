@@ -1,0 +1,8 @@
+{
+	"guard": {"name":"Veilleur d’ambre", "family":"Infanterie", "age":1, "cost":{"food":35,"wood":10}, "ticks":60, "hp":100, "damage":12, "reach":1, "delay":17, "stride":256},
+	"bow": {"name":"Arc des landes", "family":"Archer", "age":2, "cost":{"wood":35,"gold":15}, "ticks":80, "hp":65, "damage":14, "reach":6, "delay":24, "stride":256},
+	"rider": {"name":"Courrier cuirassé", "family":"Cavalerie", "age":3, "cost":{"food":55,"gold":30}, "ticks":110, "hp":165, "damage":24, "reach":1, "delay":20, "stride":512},
+	"engine": {"name":"Foudre de bronze", "family":"Siège", "age":4, "cost":{"wood":65,"gold":45}, "ticks":140, "hp":130, "damage":35, "reach":9, "delay":42, "stride":128, "vs_tower":4},
+	"tower": {"name":"Tour de guet", "hp":260, "damage":11, "reach":5, "delay":26},
+	"worker": {"hp":55, "damage":0, "reach":0}
+}

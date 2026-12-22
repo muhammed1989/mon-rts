@@ -1,0 +1,275 @@
+extends "res://src/simulation/village.gd"
+
+const CORPS := ["guard","bow","rider","engine"]
+const TECH := ["steel","mail","sights"]
+const CAMPS := [Vector2i(44,23),Vector2i(78,17),Vector2i(72,55)]
+var army: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/unites.json"))
+var studies: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/technologies.json"))
+var age := 1
+var known := []
+var research := ""
+var study_left := 0
+var recruits := []
+var training := 0
+var shots := []
+var camps := []
+
+
+func _init(map_seed := 1777) -> void:
+	super(map_seed)
+	rules.merge(army)
+	rules.merge(studies)
+	for i in units.size():
+		equip(units[i],"worker" if units[i].has("worker") else "guard",0)
+	for n in CAMPS.size():
+		var p: Vector2i = CAMPS[n]
+		camps.append(units.size())
+		create(p,"tower",1)
+		for j in 3+n*2:
+			var offset: Vector2i = [Vector2i(-2,1),Vector2i(-2,-1),Vector2i(1,1),
+				Vector2i(1,-1),Vector2i(-3,0),Vector2i(0,2),Vector2i(0,-2)][j]
+			create(p+offset,"guard" if j < 2 else "bow",1)
+	refresh_links()
+
+
+func equip(u: Dictionary, kind: String, team: int) -> void:
+	var spec: Dictionary = army[kind]
+	u.kind = kind
+	u.team = team
+	u.hp = int(spec.hp)
+	u.stride = int(spec.get("stride",STRIDE))
+	u.fixed = kind == "tower"
+	u.cool = 0
+	u.focus = -1
+	u.last_hit = -100
+	u.last_fire = -100
+	u.aim = Vector2i.ZERO
+
+
+func spawn(p: Vector2i) -> void:
+	super(p)
+	equip(units.back(),"worker",0)
+
+
+func create(p: Vector2i,kind: String,team: int) -> void:
+	spawn(p)
+	var u: Dictionary = units.back()
+	u.erase("worker")
+	equip(u,kind,team)
+
+
+func owned(id: int) -> bool:
+	return units[id].team == 0 and units[id].hp > 0
+
+
+func troops() -> Array:
+	return range(units.size()).filter(func(i): return owned(i) and not units[i].has("worker"))
+
+
+func population() -> int:
+	var total := 0
+	for i in units.size():
+		if owned(i):
+			total += 1
+	return total
+
+
+func reserved_population() -> int:
+	return population()+queued+recruits.size()
+
+
+func conquered() -> int:
+	var count := 0
+	for id in camps:
+		if units[id].hp == 0:
+			count += 1
+	return count
+
+
+func request(key: String) -> bool:
+	if not key in CORPS and not key in TECH and key != "age"+str(age+1):
+		return false
+	if not rules.has(key) or age < int(rules[key].age):
+		message = "Âge requis non atteint"
+		return false
+	if key in CORPS:
+		if reserved_population() >= capacity:
+			message = "Construis une maison pour accueillir plus de troupes"
+			return false
+		if not pay(key):
+			return false
+		if recruits.is_empty():
+			training = int(rules[key].ticks)
+		recruits.append(key)
+		message = "Formation • " + rules[key].name
+	else:
+		if research != "" or key in known:
+			message = "Recherche en cours ou déjà terminée"
+			return false
+		if not pay(key):
+			return false
+		research = key
+		study_left = int(rules[key].ticks)
+		message = "Recherche • " + rules[key].name
+	return true
+
+
+func progress_queues() -> void:
+	if research != "":
+		study_left -= 1
+		if study_left == 0:
+			if research.begins_with("age"):
+				age += 1
+			known.append(research)
+			research = ""
+	if recruits.is_empty():
+		return
+	training = maxi(0,training-1)
+	if training > 0:
+		return
+	for ring in range(1,6):
+		for y in range(-ring,ring+2):
+			for x in range(-ring,ring+2):
+				var cell := HALL + Vector2i(x,y)
+				if free_ground(cell) and not occupied.has(cell) and not units.any(func(u): return u.hp and u.goal == cell):
+					create(cell,recruits.pop_front(),0)
+					if not recruits.is_empty():
+						training = int(rules[recruits[0]].ticks)
+					return
+
+
+func order(ids: Array,target: Vector2i) -> Array:
+	var live := ids.filter(owned)
+	for id in live:
+		units[id].focus = -1
+	return super(live,target)
+
+
+func assault(ids: Array,enemy: int) -> Array:
+	if enemy < 0 or units[enemy].team != 1 or units[enemy].hp <= 0:
+		return []
+	var group := ids.filter(func(i): return owned(i) and not units[i].has("worker"))
+	var slots := order(group,units[enemy].cell)
+	for i in group:
+		units[i].focus = enemy
+	return slots
+
+
+func reach(u: Dictionary) -> int:
+	var r := int(army[u.kind].reach)
+	if u.team == 0 and r > 1 and "sights" in known:
+		r += int(studies.sights.reach)
+	return r
+
+
+func damage(u: Dictionary,v: Dictionary) -> int:
+	var spec: Dictionary = army[u.kind]
+	var power := int(spec.damage)
+	if u.team == 0 and "steel" in known:
+		power += int(studies.steel.damage)
+	if v.fixed:
+		power *= int(spec.get("vs_tower",1))
+	if v.team == 0 and "mail" in known:
+		power -= int(studies.mail.armor)
+	return maxi(1,power)
+
+
+func remove_unit(id: int) -> void:
+	var u := units[id]
+	occupied.erase(u.cell)
+	occupied.erase(u.next)
+	jobs.erase(id)
+	u.hp = 0
+	u.next = u.cell
+	u.goal = u.cell
+	u.progress = 0
+	u.path = []
+
+
+# Approche locale sans traverser les alliés ni réserver une case ennemie.
+func approach(u: Dictionary,p: Vector2i,r2: int) -> void:
+	var queue := [u.cell]
+	var parent := {u.cell:u.cell}
+	var head := 0
+	while head < queue.size() and head < 192:
+		var here: Vector2i = queue[head]
+		head += 1
+		if here.distance_squared_to(p) <= r2:
+			u.goal = here
+			u.path = []
+			while here != u.cell:
+				u.path.append(here)
+				here = parent[here]
+			u.retry = 0
+			return
+		for d in DIRS:
+			var q: Vector2i = here+d
+			if not parent.has(q) and free_ground(q) and not occupied.has(q):
+				parent[q] = here
+				queue.append(q)
+
+
+func fight(id: int,opponents: Array,hits: Dictionary) -> void:
+	var u := units[id]
+	if u.has("worker") or u.cell != u.next:
+		return
+	var r := reach(u)
+	var limit := maxi(2,r*r)
+	var best := -1
+	var distance := maxi(100,limit+1)
+	if u.focus >= 0 and units[u.focus].hp <= 0:
+		u.focus = -1
+	for j in opponents:
+		var d: int = u.cell.distance_squared_to(units[j].cell)
+		if d < distance:
+			distance = d
+			best = j
+		if j == u.focus and d <= limit:
+			distance = d
+			best = j
+			break
+	if best == -1:
+		return
+	if distance > limit:
+		if not u.fixed and u.goal == u.cell and distance <= 49 and (tick+id)%8 == 0:
+			approach(u,units[best].cell,limit)
+		return
+	# Un ordre de repli explicite reste prioritaire.
+	if u.goal != u.cell and u.focus == -1:
+		return
+	u.goal = u.cell
+	u.path.clear()
+	var victim := units[best]
+	u.aim = victim.cell-u.cell
+	if tick < u.cool:
+		return
+	u.cool = tick+int(army[u.kind].delay)
+	u.last_fire = tick
+	hits[best] = hits.get(best,0)+damage(u,victim)
+	if r > 1:
+		shots.append([tick,u.cell,victim.cell,u.kind,u.team])
+
+
+func advance() -> void:
+	super()
+	progress_queues()
+	while not shots.is_empty() and tick-shots[0][0] > 6:
+		shots.pop_front()
+	var sides := [[],[]]
+	for i in units.size():
+		if units[i].hp > 0:
+			sides[units[i].team].append(i)
+	var hits := {}
+	for team in 2:
+		for i in sides[team]:
+			fight(i,sides[1-team],hits)
+	for i in hits:
+		var u := units[i]
+		u.hp -= hits[i]
+		u.last_hit = tick
+		if u.hp <= 0:
+			remove_unit(i)
+
+
+func fingerprint() -> String:
+	return var_to_bytes([super(),age,known,research,study_left,recruits,training,shots]).hex_encode().sha256_text()

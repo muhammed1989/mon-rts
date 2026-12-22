@@ -23,9 +23,9 @@ func _init(map_seed := 1777) -> void:
 			match tile(p):
 				PINE: deposits[p] = "wood"
 				STONE: deposits[p] = "stone"
-	for p in [Vector2i(17,26),Vector2i(18,26),Vector2i(27,20),Vector2i(43,27)]:
+	for p in [Vector2i(17,26),Vector2i(18,26),Vector2i(27,20),Vector2i(43,27),Vector2i(64,14),Vector2i(75,49),Vector2i(27,58),Vector2i(89,25)]:
 		deposits[p] = "food"
-	for p in [Vector2i(24,28),Vector2i(25,28),Vector2i(33,18),Vector2i(45,28)]:
+	for p in [Vector2i(24,28),Vector2i(25,28),Vector2i(33,18),Vector2i(45,28),Vector2i(61,56),Vector2i(78,9),Vector2i(74,38),Vector2i(22,52)]:
 		deposits[p] = "gold"
 	add_site(HALL,"hall",0)
 	for y in range(22,26):
@@ -39,7 +39,7 @@ func spawn(p: Vector2i) -> void:
 
 
 func workers(ids: Array) -> Array:
-	return ids.filter(func(i): return units[i].has("worker"))
+	return ids.filter(func(i): return units[i].has("worker") and units[i].get("hp",1) > 0)
 
 
 func free_ground(p: Vector2i) -> bool:
@@ -47,6 +47,7 @@ func free_ground(p: Vector2i) -> bool:
 
 
 func add_site(p: Vector2i, kind: String, work: int) -> void:
+	links.clear()
 	sites[p] = {"kind":kind,"left":work}
 	for d in FOOT:
 		footprint[p+d] = p
@@ -58,7 +59,7 @@ func valid(p: Vector2i) -> bool:
 		if not free_ground(cell) or tile(cell) != MEADOW or occupied.has(cell):
 			return false
 		for u in units:
-			if u.goal == cell:
+			if u.goal == cell and u.get("hp",1) > 0:
 				return false
 	return true
 
@@ -99,6 +100,7 @@ func build(ids: Array, p: Vector2i, kind: String) -> bool:
 	if not possible:
 		message = "Aucun accès au chantier ou chemin bloqué"
 	if not possible or not pay(kind):
+		links.clear()
 		sites.erase(p)
 		for d in FOOT:
 			footprint.erase(p+d)
@@ -138,8 +140,16 @@ func order(ids: Array, target: Vector2i) -> Array:
 	return super(ids,target)
 
 
+func population() -> int:
+	return units.size()
+
+
+func reserved_population() -> int:
+	return population()+queued
+
+
 func train() -> bool:
-	if units.size()+queued >= capacity:
+	if reserved_population() >= capacity:
 		message = "Population maximale • Construis une maison"
 		return false
 	if not pay("worker"):
@@ -186,7 +196,7 @@ func advance() -> void:
 				for y in range(-ring,ring+2):
 					for x in range(-ring,ring+2):
 						var cell := HALL + Vector2i(x,y)
-						if free_ground(cell) and not occupied.has(cell) and not units.any(func(u): return u.goal == cell):
+						if free_ground(cell) and not occupied.has(cell) and not units.any(func(u): return u.goal == cell and u.get("hp",1) > 0):
 							spawn(cell)
 							queued -= 1
 							remaining = int(rules.worker.ticks) if queued else 0

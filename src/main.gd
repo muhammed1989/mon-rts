@@ -96,7 +96,7 @@ func _draw() -> void:
 				bird, bird + Vector2(side * 7, -6), bird + Vector2(side * 16, -7)
 			]), INK, 2.5, true)
 	_hill(571, 23, 0.2, INK)
-	_line("M 1    /    P A U S E", 114, 16, GOLD)
+	_line("M 3    /    P A U S E", 114, 16, GOLD)
 	if credits:
 		_line("Crédits", 235, 62, PAPER)
 		_line("Moteur Godot 4  ·  Licence MIT", 308, 25, PAPER)

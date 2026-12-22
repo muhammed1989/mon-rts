@@ -1,0 +1,9 @@
+{
+	"age1":{"name":"Temps des marches"},
+	"age2":{"name":"Temps des chartes","age":1,"ticks":120,"cost":{"food":90,"wood":40}},
+	"age3":{"name":"Temps des cités","age":2,"ticks":180,"cost":{"food":150,"gold":70}},
+	"age4":{"name":"Renaissance","age":3,"ticks":240,"cost":{"food":230,"stone":80,"gold":110}},
+	"steel":{"name":"Acier trempé","age":1,"ticks":80,"cost":{"gold":25},"damage":4},
+	"mail":{"name":"Mailles rivetées","age":2,"ticks":100,"cost":{"stone":40,"gold":30},"armor":3},
+	"sights":{"name":"Systèmes de visée","age":3,"ticks":120,"cost":{"wood":65,"gold":45},"reach":2}
+}

@@ -11,3 +11,5 @@ Les soldats, la carte, le décor et les éléments de commande de M1 sont des de
 M2 utilise des formes originales dessinées par le jeu pour les villageois, la halle, les chantiers, les maisons, les fermes, les baies et les gisements. Aucun fichier externe supplémentaire.
 
 Tous les modèles 3D de M2 et leurs couleurs sont générés par les scripts du projet avec Godot (MIT). Aucun modèle, matériau ou fichier de texture externe n’est utilisé.
+
+M3 ajoute les variantes militaires, la tour, le cheval, l’arc, le canon et les effets de tir. Ils sont générés par les scripts du jeu sans importer de ressources externes.
