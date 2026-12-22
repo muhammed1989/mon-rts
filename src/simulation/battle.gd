@@ -5,7 +5,6 @@ const TECH := ["steel","mail","sights"]
 const CAMPS := [Vector2i(44,23),Vector2i(78,17),Vector2i(72,55)]
 var army: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/unites.json"))
 var studies: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/technologies.json"))
-var age := 1
 var known := []
 var research := ""
 var study_left := 0
@@ -156,16 +155,12 @@ func progress_queues() -> void:
 	training = maxi(0,training-1)
 	if training > 0:
 		return
-	for ring in range(1,6):
-		for y in range(-ring,ring+2):
-			for x in range(-ring,ring+2):
-				var cell: Vector2i = muster_points[0] + Vector2i(x,y)
-				if free_ground(cell) and not occupied.has(cell) and not units.any(func(u): return u.hp and u.goal == cell):
-					create(cell,recruits.pop_front(),0)
-					muster_points.pop_front()
-					if not recruits.is_empty():
-						training = int(rules[recruits[0]].ticks)
-					return
+	var cell := exit_cell(muster_points[0])
+	if cell != NONE:
+		create(cell,recruits.pop_front(),0)
+		muster_points.pop_front()
+		if not recruits.is_empty():
+			training = int(rules[recruits[0]].ticks)
 
 
 func order(ids: Array,target: Vector2i) -> Array:

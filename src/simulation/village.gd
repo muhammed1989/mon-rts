@@ -12,6 +12,7 @@ var footprint := {}
 var jobs := {}
 var queued := 0
 var remaining := 0
+var age := 1
 var capacity := 18
 var message := ""
 
@@ -24,7 +25,7 @@ func _init(map_seed := 1777) -> void:
 			match tile(p):
 				PINE: deposits[p] = "wood"
 				STONE: deposits[p] = "stone"
-	for p in [Vector2i(17,26),Vector2i(18,26),Vector2i(27,20),Vector2i(43,27),Vector2i(64,14),Vector2i(75,49),Vector2i(27,58),Vector2i(89,25)]:
+	for p in [Vector2i(13,26),Vector2i(14,26),Vector2i(27,20),Vector2i(43,27),Vector2i(64,14),Vector2i(75,49),Vector2i(27,58),Vector2i(89,25)]:
 		deposits[p] = "food"
 	for p in [Vector2i(24,28),Vector2i(25,28),Vector2i(33,18),Vector2i(45,28),Vector2i(61,56),Vector2i(78,9),Vector2i(74,38),Vector2i(22,52)]:
 		deposits[p] = "gold"
@@ -90,6 +91,9 @@ func pay(kind: String) -> bool:
 
 
 func build(ids: Array, p: Vector2i, kind: String) -> bool:
+	if not rules.has(kind) or not rules[kind].has("beds") or age < int(rules[kind].get("age",1)):
+		message = "Bâtiment indisponible à cet âge"
+		return false
 	var crew := workers(ids)
 	if crew.is_empty():
 		message = "Sélectionne un villageois"
@@ -152,10 +156,10 @@ func assign(ids: Array, p: Vector2i) -> Array:
 			if u.load > 0 and not construction:
 				send_load(id)
 		return slots
-	if sites.has(target) and sites[target].left == 0 and sites[target].kind in ["mill","hall"]:
+	if sites.has(target) and sites[target].left == 0 and (target == HALL or rules[sites[target].kind].has("accepts")):
 		for id in crew:
 			var u := units[id]
-			if u.load > 0 and (target == HALL or u.cargo == "food"):
+			if u.load > 0 and (target == HALL or u.cargo in rules[sites[target].kind].accepts):
 				jobs[id] = NONE
 				send_load(id,target)
 		return []
@@ -174,9 +178,9 @@ func order(ids: Array, target: Vector2i) -> Array:
 func send_load(id: int, forced := NONE) -> void:
 	var u := units[id]
 	var depot := HALL
-	if u.cargo == "food":
+	if not u.cargo.is_empty():
 		for p in sites:
-			if sites[p].kind == "mill" and sites[p].left == 0 and u.cell.distance_squared_to(p) < u.cell.distance_squared_to(depot):
+			if u.cargo in rules[sites[p].kind].get("accepts",[]) and sites[p].left == 0 and u.cell.distance_squared_to(p) < u.cell.distance_squared_to(depot):
 				for offset in [Vector2i.LEFT,Vector2i.UP,Vector2i(2,0),Vector2i(0,2),Vector2i(1,2),Vector2i(2,1),Vector2i(-1,1),Vector2i(1,-1)]:
 					if u.next == p+offset or not route(u.next,p+offset,false).is_empty():
 						depot = p
@@ -224,6 +228,8 @@ func harvest(id: int,p: Vector2i) -> void:
 		return
 	u.work_ticks = 0
 	var rate := int(rules.farm.yield_per_second if sites.has(p) else rules.worker.yield_per_second)
+	if kind == "food" and reserves.has(p):
+		rate = int(rules.worker.berry_rate)
 	var amount := mini(rate,int(rules.worker.capacity)-int(u.load))
 	if reserves.has(p):
 		amount = mini(amount,reserves[p])
@@ -301,16 +307,38 @@ func advance() -> void:
 	if queued > 0:
 		remaining = maxi(0,remaining-1)
 		if remaining == 0:
-			for ring in range(1,6):
-				for y in range(-ring,ring+2):
-					for x in range(-ring,ring+2):
-						var cell := HALL + Vector2i(x,y)
-						if free_ground(cell) and not occupied.has(cell) and not units.any(func(u): return u.goal == cell and u.get("hp",1) > 0):
-							spawn(cell)
-							queued -= 1
-							remaining = int(rules.worker.ticks) if queued else 0
-							return
+			var cell := exit_cell(HALL)
+			if cell != NONE:
+				spawn(cell)
+				queued -= 1
+				remaining = int(rules.worker.ticks) if queued else 0
+
+
+# Départ devant la porte, puis sur les côtés si le parvis est encombré.
+func exit_cell(origin: Vector2i) -> Vector2i:
+	var queue := [origin+Vector2i(1,2),origin+Vector2i(0,2)]
+	var reserved := {}
+	for u in units:
+		if u.get("hp",1) > 0:
+			reserved[u.goal] = true
+	for depth in range(3,6):
+		for x in [1,0,2,-1,3,-2]:
+			queue.append(origin+Vector2i(x,depth))
+	for side in [-1,2]:
+		for y in [2,1,0]:
+			queue.append(origin+Vector2i(side,y))
+	for cell in queue:
+		if not free_ground(cell) or occupied.has(cell) or reserved.has(cell) or footprint.has(cell):
+			continue
+		var front: Vector2i = cell+Vector2i.DOWN
+		if footprint.has(front) or (inside(front) and tile(front) == PINE):
+			continue
+		for door in [Vector2i(1,2),Vector2i(0,2),Vector2i(-1,1),Vector2i(2,1),Vector2i.UP]:
+			var p: Vector2i = origin+door
+			if free_ground(p) and (p == cell or not route(p,cell,false).is_empty()):
+				return cell
+	return NONE
 
 
 func fingerprint() -> String:
-	return var_to_bytes([super(),stock,deposits,reserves,sites,jobs,queued,remaining,capacity]).hex_encode().sha256_text()
+	return var_to_bytes([super(),age,stock,deposits,reserves,sites,jobs,queued,remaining,capacity]).hex_encode().sha256_text()

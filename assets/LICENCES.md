@@ -15,3 +15,5 @@ Tous les modèles 3D de M2 et leurs couleurs sont générés par les scripts du 
 M3 ajoute les variantes militaires, la tour, le cheval, l’arc, le canon et les effets de tir. Ils sont générés par les scripts du jeu sans importer de ressources externes.
 
 La halle à beffroi, le moulin et les pictogrammes de récolte sont dessinés par le code du jeu, sans ressource externe.
+
+La scierie, le dépôt minier et le manoir sont créés par le jeu. Les miniatures de construction sont des vues des modèles 3D générées localement par Godot, sans image externe.

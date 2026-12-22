@@ -8,8 +8,8 @@ func _initialize() -> void:
 	var b := Village.new()
 	for v in [a,b]:
 		for i in 4:
-			v.assign([12+i],[Vector2i(17,26),Vector2i(19,19),Vector2i(31,23),Vector2i(24,28)][i])
-		for step in 200:
+			v.assign([12+i],[Vector2i(13,26),Vector2i(15,15),Vector2i(31,23),Vector2i(24,28)][i])
+		for step in 340:
 			v.advance()
 		print(v.stock)
 		if v.stock.food <= 160 or v.stock.wood <= 180 or v.stock.stone <= 80 or v.stock.gold <= 40:

@@ -6,7 +6,8 @@
 		},
 		"ticks": 100,
 		"yield_per_second": 4,
-		"capacity": 12
+		"capacity": 12,
+		"berry_rate": 2
 	},
 	"house": {
 		"name": "Maison",
@@ -45,12 +46,52 @@
 			"stone": 15
 		},
 		"ticks": 180,
-		"beds": 0
+		"beds": 0,
+		"accepts": [
+			"food"
+		]
 	},
 	"reserves": {
-		"food": 84,
+		"food": 300,
 		"wood": 120,
 		"gold": 180,
 		"stone": 160
+	},
+	"sawmill": {
+		"name": "Scierie",
+		"age": 2,
+		"cost": {
+			"wood": 55,
+			"stone": 15
+		},
+		"ticks": 180,
+		"beds": 0,
+		"accepts": [
+			"wood"
+		]
+	},
+	"quarry": {
+		"name": "Dépôt minier",
+		"age": 3,
+		"cost": {
+			"wood": 65,
+			"stone": 35
+		},
+		"ticks": 220,
+		"beds": 0,
+		"accepts": [
+			"gold",
+			"stone"
+		]
+	},
+	"manor": {
+		"name": "Manoir",
+		"age": 4,
+		"cost": {
+			"wood": 90,
+			"stone": 60
+		},
+		"ticks": 260,
+		"beds": 12
 	}
 }

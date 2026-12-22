@@ -15,6 +15,10 @@ const CREW_BUTTON := Rect2(317,71,103,28)
 const TROOP_BUTTON := Rect2(423,71,86,28)
 const CAMP_BUTTON := Rect2(173,71,141,28)
 const PANEL := Rect2(18,130,570,444)
+const Icons = preload("res://src/build_icons.gd")
+var icons := Icons.new()
+var palette_anchor := Vector2.ZERO
+var palette_worker := -1
 var menu := false
 var camp_index := -1
 var mode := ""
@@ -109,6 +113,13 @@ func panel_click() -> void:
 			return
 
 
+func progress_bar(h: Control, rect: Rect2, left: int, total: int) -> void:
+	var bar := Rect2(rect.position+Vector2(6,rect.size.y-10),Vector2(rect.size.x-12,7))
+	h.draw_rect(bar,Color("0c1a21"))
+	bar.size.x *= clampf(1.0-float(left)/maxi(1,total),0.0,1.0)
+	h.draw_rect(bar,Color("65d9ad"))
+
+
 func draw_hall(h: Control) -> void:
 	label(h,Vector2(32,161),"Halle • Âge %d" % world.age,IVORY,19)
 	label(h,Vector2(32,196),world.studies["age"+str(world.age)].name,GOLD,18)
@@ -125,6 +136,10 @@ func draw_hall(h: Control) -> void:
 		for k in world.rules[key].cost:
 			var need := int(world.rules[key].cost[k])
 			label(h,Vector2(32,y),names[k]+"  "+str(need),IVORY,15)
+			if world.research == key:
+				label(h,Vector2(159,y),"Payé",Color("a5efbb"),16)
+				y += 30
+				continue
 			label(h,Vector2(159,y),"Manque %d" % (need-world.stock[k]) if world.stock[k] < need else "%d / %d" % [world.stock[k],need],
 				Color("a5efbb") if world.stock[k] >= need else Color("ffaf8a"),16)
 			y += 30
@@ -135,12 +150,17 @@ func draw_hall(h: Control) -> void:
 		var title := "Passer à l’âge %d" % (world.age+1)
 		if world.research == key:
 			title = "En cours • %d s" % ((world.study_left+19)/20)
+			progress_bar(h,AGE_BOX,world.study_left,int(world.rules[key].ticks))
 		label(h,Vector2(43,424),title,IVORY if ready else Color("bdc1c3"),19)
 		label(h,Vector2(43,450),world.rules[key].name,GOLD if ready else Color("bdc1c3"),15)
 	else:
 		label(h,Vector2(32,240),"Dernier âge atteint",IVORY,17)
 	h.draw_rect(WORKER_BOX,Color("244752"))
-	label(h,Vector2(43,510),"Villageois • "+cost("worker"),IVORY,16)
+	var worker_title := "Villageois • "+cost("worker")
+	if world.queued > 0:
+		progress_bar(h,WORKER_BOX,world.remaining,int(world.rules.worker.ticks))
+		worker_title = "Villageois • %d s • %d en file" % [(world.remaining+19)/20,world.queued]
+	label(h,Vector2(43,505),worker_title,IVORY,16)
 
 
 func draw_sword(h: Control) -> void:
@@ -164,6 +184,8 @@ func draw_sword(h: Control) -> void:
 func _ready() -> void:
 	get_window().mouse_exited.connect(func(): pointer_inside = false)
 	get_window().focus_exited.connect(func(): pointer_inside = false)
+	add_child(icons)
+	icons.refresh(world)
 	add_child(stage)
 	stage.setup(world)
 	add_child(field)
@@ -248,6 +270,7 @@ func _process(delta: float) -> void:
 	selection = selection.filter(world.owned)
 	if resource_count != world.deposits.size():
 		refresh_overview()
+	icons.refresh(world)
 	stage.sync(self)
 	flash = maxf(0,flash-delta)
 	actors.queue_redraw()
@@ -366,9 +389,9 @@ func _input(e: InputEvent) -> void:
 					return
 				menu = false
 				if show_build_menu() and build_panel().has_point(cursor):
-					for i in 4:
+					for i in Icons.KEYS.size():
 						if build_choice(i).has_point(cursor):
-							command([1,2,5,6][i])
+							choose_building(i)
 							return
 					return
 				if mode != "" and not on_map:
@@ -395,8 +418,6 @@ func _input(e: InputEvent) -> void:
 			if e.pressed and mode != "":
 				mode = ""
 				countdown = 0
-			elif e.pressed and show_build_menu() and build_panel().has_point(cursor):
-				return
 			elif e.pressed and not selection.is_empty():
 				var point := Vector2i((p/S).floor())
 				var enemy := enemy_at(p)
@@ -470,23 +491,73 @@ func show_build_menu() -> bool:
 
 
 func build_panel() -> Rect2:
-	return Rect2(size.x-245,179,196,238)
+	var crew := world.workers(selection)
+	if crew.is_empty():
+		return Rect2()
+	var id: int = crew[0]
+	var pos := field.position+shown(id)*zoom
+	var dims := Vector2(188,98)
+	# Figer la palette sous le pointeur pour pouvoir cliquer pendant la marche.
+	if id != palette_worker or not Rect2(palette_anchor,dims).grow(6).has_point(cursor):
+		var origin := pos+Vector2(32,-62)
+		if pos.y >= 112+dims.y+54:
+			origin.y = pos.y-dims.y-54
+		if origin.x+dims.x > size.x-48:
+			origin.x = pos.x-dims.x-32
+		if origin.x+dims.x > mini_rect().position.x and origin.y < mini_rect().end.y:
+			origin.y = mini_rect().end.y+12
+		palette_anchor = origin.clamp(Vector2(48,112),size-dims-Vector2(48,48))
+		palette_worker = id
+	return Rect2(palette_anchor,dims)
 
 
 func build_choice(index: int) -> Rect2:
-	return Rect2(build_panel().position+Vector2(7,33+index*50),Vector2(182,46))
+	return Rect2(build_panel().position+Vector2(5+45*(index%4),5+45*(index/4)),Vector2(43,43))
+
+
+func choose_building(index: int) -> void:
+	var key: String = Icons.KEYS[index]
+	var unlock := int(world.rules[key].get("age",1))
+	if world.age < unlock:
+		say("Disponible à l’âge %d" % unlock)
+		return
+	countdown = 0
+	mode = key
 
 
 func draw_build_menu(h: Control) -> void:
 	var panel := build_panel()
 	h.draw_rect(panel,INK)
-	label(h,panel.position+Vector2(11,22),"Construire",GOLD,16)
-	for i in 4:
+	h.draw_rect(panel,Color("d4b37b"),false,1)
+	var hovered := -1
+	for i in Icons.KEYS.size():
 		var r := build_choice(i)
-		var k: String = ["house","farm","barracks","mill"][i]
-		h.draw_rect(r,Color("346065") if r.has_point(cursor) else Color("204348"))
-		label(h,r.position+Vector2(9,18),world.rules[k].name+"   ["+["M","F","C","L"][i]+"]",IVORY,14)
-		label(h,r.position+Vector2(9,36),cost(k),GOLD if world.can_pay(k) else Color("ffac8c"),12)
+		var k: String = Icons.KEYS[i]
+		var unlock := int(world.rules[k].get("age",1))
+		var locked := world.age < unlock
+		var hot := r.has_point(cursor)
+		if hot:
+			hovered = i
+		h.draw_rect(r,Color("383f44") if locked else Color("32615b" if hot else "24434a"))
+		h.draw_texture_rect(icons.images[k],r,false)
+		if hot:
+			h.draw_rect(r,GOLD,false,2)
+		if locked:
+			h.draw_rect(Rect2(r.position+Vector2(23,26),Vector2(20,17)),INK)
+			label(h,r.position+Vector2(25,40),["I","II","III","IV"][unlock-1],IVORY,11)
+	label(h,panel.position+Vector2(143,68),"ÂGE",GOLD,11)
+	label(h,panel.position+Vector2(149,85),str(world.age),IVORY,16)
+	if hovered >= 0:
+		var k: String = Icons.KEYS[hovered]
+		var unlock := int(world.rules[k].get("age",1))
+		var hint := panel.position+Vector2(0,101 if panel.end.y+79 < size.y else -77)
+		var name_text: String = world.rules[k].name
+		if unlock > world.age:
+			name_text += " • Âge %d requis" % unlock
+		h.draw_rect(Rect2(hint,Vector2(216,73)),INK)
+		label(h,hint+Vector2(8,20),name_text,GOLD,14)
+		label(h,hint+Vector2(8,41),Icons.EFFECTS[hovered],IVORY,13)
+		label(h,hint+Vector2(8,61),cost(k),IVORY if world.can_pay(k) else Color("ffac8c"),13)
 
 
 func command(i: int) -> void:
@@ -563,6 +634,12 @@ func hover_info(h: Control) -> void:
 		elif site.kind == "farm":
 			icon = "farm"
 			info += "  •  %d affectés  •  Clic droit pour cultiver" % world.jobs.values().count(key)
+		elif site.kind == "sawmill":
+			info += "  •  Dépôt de bois"
+		elif site.kind == "quarry":
+			info += "  •  Dépôt de pierre et d’or"
+		elif site.kind == "manor":
+			info += "  •  +12 places"
 		elif site.kind == "mill":
 			info += "  •  Dépôt de nourriture"
 		elif site.kind == "hall":
@@ -631,10 +708,7 @@ func economy_hud(h: Control) -> void:
 		h.draw_rect(area,Color(tint,0.28))
 		h.draw_rect(area,tint,false,2)
 		msg = world.rules[mode].name+"   •   Clic gauche pour bâtir, droit pour annuler"
-	elif world.research != "":
-		msg = "%s • %d s" % [world.rules[world.research].name,(world.study_left+19)/20]
-	elif world.queued > 0:
-		msg = "Villageois en file : %d • %d s" % [world.queued,(world.remaining+19)/20]
+
 	if countdown > 0:
 		msg = notice
 	if msg != "":
@@ -738,9 +812,15 @@ func draw_orders(h: Control) -> void:
 			status = "Âge %d requis" % rule.age
 		elif key == world.research:
 			status = "Recherche en cours"
-		label(h,pos+Vector2(10,70),status,Color("aacbd2"),14)
+		if key == world.research:
+			progress_bar(h,r,world.study_left,int(rule.ticks))
+			status = "En cours • %d s" % ((world.study_left+19)/20)
+		elif i < 4 and not world.recruits.is_empty() and world.recruits[0] == key and world.muster_points[0] == barracks:
+			progress_bar(h,r,world.training,int(rule.ticks))
+			status = "Formation • %d s" % ((world.training+19)/20)
+		label(h,pos+Vector2(10,68),status,Color("aacbd2"),14)
 	var line := "Bouton vert = âge disponible    •    Échap pour fermer" if hall_open else "Forme tes troupes ici. H ouvre la maison principale."
-	if not hall_open and not world.recruits.is_empty():
+	if not hall_open and not world.recruits.is_empty() and world.muster_points[0] == barracks:
 		line = "%s • %d s • %d en file" % [world.rules[world.recruits[0]].name,(world.training+19)/20,world.recruits.size()]
 	label(h,Vector2(32,557),line,IVORY,14)
 	h.draw_set_transform(Vector2.ZERO)

@@ -52,7 +52,33 @@ func timber_house(kind: String, age: int) -> void:
 func building(kind: String, age := 1) -> void:
 	at(Vector3.ZERO,-0.26)
 	box(Vector3(0,0.012,0),Vector3(1.86,0.036,2.1),Color("b69055"))
-	if kind == "mill":
+	if kind == "sawmill":
+		for s in [-1,1]:
+			for z in [-0.62,0.62]:
+				box(Vector3(s*0.68,0.59,z),Vector3(0.13,1.19,0.13),TIMBER)
+			box(Vector3(s*0.43,1.36,0),Vector3(1.09,0.14,1.84),Color("aa5831"),Vector3(0,0,-s*0.52))
+		for y in 3:
+			for i in range(4-y):
+				var center := Vector3((i-1.5+y*0.5)*0.32,0.21+y*0.29,0.23)
+				part("drum",center,Vector3(0.32,1.47,0.32),TIMBER,Vector3(PI/2,0,0))
+				part("drum",center+Vector3(0,0,0.74),Vector3(0.26,0.03,0.26),Color("f6c575"),Vector3(PI/2,0,0))
+	elif kind == "quarry":
+		box(Vector3(0,0.44,-0.23),Vector3(1.65,0.88,1.24),Color("817f79"))
+		part("roof",Vector3(0,1.21,-0.23),Vector3(1.9,0.76,1.63),Color("4b5c72"))
+		for i in 6:
+			part("ball",Vector3(-0.74+0.29*i,0.21,0.63),Vector3(0.42,0.53,0.49),SUN if i < 3 else Color("b8bcc2"))
+		box(Vector3(0.68,1.12,-0.63),Vector3(0.34,2.24,0.34),Color("924f32"))
+		box(Vector3(0.68,2.2,-0.63),Vector3(0.43,0.15,0.43),TIMBER)
+	elif kind == "manor":
+		box(Vector3(0,0.91,0),Vector3(1.67,1.82,1.5),PLASTER)
+		part("roof",Vector3(0,2.18,0),Vector3(2.07,0.95,1.94),Color("325078"))
+		for s in [-1,1]:
+			part("drum",Vector3(0.7*s,1.07,0.64),Vector3(0.57,2.14,0.57),Color("d9b786"))
+			part("cone",Vector3(0.7*s,2.49,0.64),Vector3(0.85,1.05,0.85),BLUE)
+			box(Vector3(0.7*s,1.55,0.92),Vector3(0.12,0.41,0.06),IRON)
+		box(Vector3(0,0.53,0.77),Vector3(0.57,1.04,0.09),TIMBER)
+		box(Vector3(0,1.45,0.78),Vector3(0.35,0.35,0.09),SUN,Vector3(0,0,PI/4))
+	elif kind == "mill":
 		part("coat",Vector3(0,0.82,0),Vector3(1.48,1.63,1.48),PLASTER)
 		part("cone",Vector3(0,1.93,0),Vector3(1.49,0.86,1.49),Color("ad512a"))
 		box(Vector3(0,0.34,0.68),Vector3(0.45,0.68,0.1),TIMBER)

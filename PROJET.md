@@ -6,13 +6,21 @@ Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur 
 
 La carte passe de 64 × 48 à 96 × 72 cases, soit 2,25 fois la surface initiale. La zone de départ conserve la halle, les quatre villageois et les douze soldats. La rivière compte six ponts. Les nouvelles régions abritent des ressources, des forêts et deux des trois camps.
 
+### Correctif M3 — Place du village et construction
+
+1. Les bois au nord et au sud sont plus éloignés de la halle. Les recrues cherchent une place libre devant la porte, puis sur les côtés. Si toutes les sorties sont bloquées, la formation attend une place.
+2. Chaque buisson contient 300 unités de nourriture. Un villageois en cueille 2 par seconde de travail, contre 4 dans un champ. Les trajets de livraison s’ajoutent au temps de récolte.
+3. Sélectionner un villageois et survoler une miniature pour voir le rôle du bâtiment, son coût et l’âge requis. Les images grises se colorent au déblocage. La scierie reçoit le bois dès l’âge II, le dépôt minier reçoit la pierre et l’or dès l’âge III et le manoir ajoute 12 places à l’âge IV.
+4. Cliquer sur la halle pour suivre le recrutement, les technologies et le changement d’âge. Ouvrir la caserne concernée pour suivre la formation militaire. Les barres indiquent la progression de la commande active.
+5. Le test `tests/test_quartier.gd` vérifie les sorties, les restrictions par âge, les livraisons spécialisées et la capacité du manoir dans deux simulations identiques.
+
 ### Correctif M3 — Récolte et interface compacte
 
 1. Déplacer le pointeur près du bord de la fenêtre pour explorer la carte. Les panneaux permanents du bas ont été retirés. Les raccourcis H, B, E, V et T figurent en haut.
 2. Sélectionner un villageois pour ouvrir le petit menu de construction. M construit une maison, F une ferme, C une caserne et L un moulin. La grande halle a désormais un beffroi, un escalier et des bannières.
 3. Survoler une ressource pour lire sa réserve, puis faire un clic droit avec un villageois sélectionné. Les symboles représentent les baies, la hache, la pioche, le blé ou la livraison. Les travailleurs transportent 12 unités au maximum. Seule la livraison augmente le stock. Une fois la source épuisée, réaffecter le villageois.
 4. La halle accepte toutes les ressources. La nourriture est aussi livrée au moulin achevé le plus proche. Ce bâtiment facultatif coûte 55 bois et 15 pierres. Les fermes sont cultivées par leurs constructeurs dès la fin des travaux. Un clic droit sur un champ permet de réaffecter des villageois. Sans travailleurs, un champ ne produit rien.
-5. Les buissons (84), les arbres (120), la pierre (160) et les filons d’or (180 par case) sont limités. Leurs modèles disparaissent à épuisement. Les champs restent cultivables pour assurer la suite. Les ressources et capacités sont réglables dans `data/economie.json`. La mini-carte indique les gisements d’or en jaune.
+5. Les buissons (300), les arbres (120), la pierre (160) et les filons d’or (180 par case) sont limités. Leurs modèles disparaissent à épuisement. Les champs restent cultivables pour assurer la suite. Les ressources et capacités sont réglables dans `data/economie.json`. La mini-carte indique les gisements d’or en jaune.
 6. La halle affiche le déficit exact de chaque ressource, les bâtiments inachevés et les recherches en attente. Le test `tests/test_recolte.gd` contrôle les livraisons, l’épuisement, le travail au champ, le moulin et les empreintes des états.
 
 ### Correctif M3 — Halle et caserne

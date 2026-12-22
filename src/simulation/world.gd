@@ -42,7 +42,7 @@ func _init(map_seed := 1777) -> void:
 				if x%19 in [9,10] and y%17 in [6,7]:
 					kind = STONE
 			elif x < 34 or x > 40:
-				for center in [Vector2i(19, 18), Vector2i(30, 30), Vector2i(15, 29),
+				for center in [Vector2i(15, 13), Vector2i(30, 30), Vector2i(13, 35),
 						Vector2i(44, 18), Vector2i(49, 35), Vector2i(8, 8),
 						Vector2i(29, 6), Vector2i(54, 9), Vector2i(21, 41)]:
 					if p.distance_squared_to(center) < 6 + roll(10):

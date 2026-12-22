@@ -60,6 +60,10 @@ func run() -> void:
 	mouse(MOUSE_BUTTON_LEFT,worker,true)
 	mouse(MOUSE_BUTTON_LEFT,worker,false)
 	check(game.selection == [12] and game.show_build_menu(),"Panneau villageois")
+	var locked: Vector2 = game.build_choice(4).get_center()
+	mouse(MOUSE_BUTTON_LEFT,locked,true)
+	mouse(MOUSE_BUTTON_LEFT,locked,false)
+	check(game.mode == "" and game.show_build_menu(),"Scierie verrouillée")
 	var farm: Vector2 = game.build_choice(1).get_center()
 	mouse(MOUSE_BUTTON_LEFT,farm,true)
 	mouse(MOUSE_BUTTON_LEFT,farm,false)
@@ -69,7 +73,10 @@ func run() -> void:
 	check(game.show_build_menu(),"Annulation du placement")
 	key(KEY_V)
 	check(game.selection.size() == 4,"Sélection villageois")
-	for task in [[17,26,"food"],[19,18,"wood"],[31,23,"stone"],[24,28,"gold"]]:
+	game.zoom = 0.75
+	game.center = Vector2(23,23)*48
+	game.update_camera()
+	for task in [[13,26,"food"],[15,15,"wood"],[31,23,"stone"],[24,28,"gold"]]:
 		var aim: Vector2 = game.field.position + (Vector2(task[0],task[1])+Vector2(0.5,0.5))*48*game.zoom
 		var stock: int = game.world.stock[task[2]]
 		mouse(MOUSE_BUTTON_RIGHT,aim,true)
