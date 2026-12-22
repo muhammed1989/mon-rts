@@ -1,0 +1,41 @@
+extends SceneTree
+
+const Land = preload("res://src/land.gd")
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func run() -> void:
+	var game = load("res://src/play.tscn").instantiate()
+	root.add_child(game)
+	await process_frame
+	var camera: Camera3D = game.stage.camera
+	var start: String = game.world.fingerprint()
+	for zoom in [0.55,1.0,1.65,2.1]:
+		game.zoom = zoom
+		game.center = Vector2(26.25,24.5)*Land.S
+		game.update_camera()
+		for coord in [Vector2(23.5,23.5),Vector2(25,26),Vector2(28.1,25)]:
+			var screen := camera.unproject_position(Land.ground(coord))
+			var back: Vector2 = game.local_point(screen)/Land.S
+			if back.distance_to(coord) > 0.001:
+				push_error("Décalage de caméra : " + str(back))
+				quit(1)
+				return
+	game.command(1)
+	game.cursor = camera.unproject_position(Land.ground(Vector2(21.5,27.5)))
+	game.stage.sync(game)
+	if not game.stage.preview.visible:
+		push_error("Aperçu de maison absent")
+		quit(2)
+		return
+	game.cursor = camera.unproject_position(Land.ground(Vector2(18.5,23.5)))
+	game.stage.sync(game)
+	if game.stage.preview.visible or start != game.world.fingerprint():
+		push_error("Placement ou état de la simulation incorrect")
+		quit(3)
+		return
+	print("Projection, aperçu et indépendance du rendu 3D validés")
+	quit(0)

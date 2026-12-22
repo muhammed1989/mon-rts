@@ -1,86 +1,164 @@
-extends Node2D
+extends "res://src/geometry.gd"
 
 const World = preload("res://src/simulation/world.gd")
 const S := 48
-var world: World
+const PITCH := 0.75
+const DEPTH := 1.0 / sin(PITCH)
 var rng := RandomNumberGenerator.new()
+var noise := FastNoiseLite.new()
 
 
-func oval(p: Vector2, r: Vector2, color: Color) -> void:
-	draw_set_transform(p, 0, r)
-	draw_circle(Vector2.ZERO, 1, color)
-	draw_set_transform(Vector2.ZERO)
+static func ground(p: Vector2) -> Vector3:
+	return Vector3(p.x,0,p.y*DEPTH)
 
 
-func pine(p: Vector2) -> void:
-	var k := rng.randf_range(0.75, 1.14)
-	oval(p + Vector2(6, 8), Vector2(23, 10), Color("432e2550"))
-	draw_set_transform(p, 0, Vector2.ONE * k)
-	draw_rect(Rect2(-4, -15, 8, 24), Color("664932"))
-	var tint := rng.randf_range(0.0, 0.19)
-	for i in 3:
-		var y := 2 - i * 14
-		var w := 25 - i * 4
-		var c := Color("174c42").lightened(tint + i * 0.055)
-		draw_colored_polygon(PackedVector2Array([Vector2(-w,y-4),Vector2(0,y-39),
-			Vector2(w,y-4),Vector2(5,y+2),Vector2(-9,y+1)]),c)
-		draw_colored_polygon(PackedVector2Array([Vector2(-w,y-4),Vector2(0,y-39),
-			Vector2(-5,y-12),Vector2(1,y-7),Vector2(-10,y-9)]),c.lerp(Color("b2ca60"),0.48))
-	draw_set_transform(Vector2.ZERO)
+func rand(a: float,b: float) -> float:
+	return rng.randf_range(a,b)
 
 
-func rock(p: Vector2) -> void:
-	oval(p + Vector2(4,8),Vector2(23,11),Color("47362360"))
-	draw_set_transform(p)
-	draw_colored_polygon(PackedVector2Array([Vector2(-20,5),Vector2(-14,-14),Vector2(2,-23),
-		Vector2(15,-13),Vector2(21,5),Vector2(6,12),Vector2(-11,10)]), Color("58616a"))
-	draw_colored_polygon(PackedVector2Array([Vector2(-20,5),Vector2(-14,-14),Vector2(2,-23),
-		Vector2(15,-13),Vector2(-2,-8),Vector2(-9,6)]),Color("b8b8a4"))
-	draw_colored_polygon(PackedVector2Array([Vector2(-14,-14),Vector2(2,-23),
-		Vector2(15,-13),Vector2(-2,-8)]),Color("ede1bd"))
-	draw_set_transform(Vector2.ZERO)
+func tree() -> void:
+	var h := rand(1.18,2.04)
+	var green := Color("185746").lerp(Color("638e43"),rand(0,0.86))
+	part("drum",Vector3(0,0.29,0),Vector3(0.19,0.6,0.19),Color("714932"))
+	for j in 3:
+		var w := (1.21-j*0.23)*h/2
+		part("cone",Vector3(0,h*(0.39+j*0.19),0),Vector3(w,h*0.53,w),
+			green.lightened(j*0.09),Vector3(0,j*0.41,0))
 
 
-func _draw() -> void:
-	rng.seed = 190
-	draw_rect(Rect2(0,0,World.WIDTH*S,World.HEIGHT*S),Color("99b966"))
-	for i in 2400:
-		var p := Vector2(rng.randf()*World.WIDTH*S,rng.randf()*World.HEIGHT*S)
-		oval(p,Vector2(rng.randf_range(24,92),rng.randf_range(12,40)),
-			Color("f4d97320") if i%2 else Color("367e5217"))
-	for i in 14500:
-		var p := Vector2(rng.randf()*World.WIDTH*S,rng.randf()*World.HEIGHT*S)
-		draw_line(p,p+Vector2(-2,-5),Color("4a814b70"),2)
-		draw_line(p,p+Vector2(3,-4),Color("d8dd7670"),2)
-		if i % 8 == 0:
-			draw_circle(p-Vector2(1,5),1.8,Color("ffe79b"))
+func stone(gold: bool) -> void:
+	var col := Color("ea9a23") if gold else Color("939795")
+	for i in 5:
+		var k := 0.75 if i == 0 else rand(0.24,0.49)
+		var a := i*1.57
+		var r := 0.0 if i == 0 else 0.37
+		var p := Vector3(r*cos(a),k*0.27,r*sin(a))
+		part("ball",p,Vector3(k,k*rand(0.74,1.3),k),col.lightened(rand(0,0.32)),Vector3(rand(0,1),a,0))
+		if gold:
+			part("coat",p+Vector3(0,k*0.41,0),Vector3(0.22,0.24,0.24),Color("ffdc43"),Vector3(0,a,0.32))
+
+
+func berries() -> void:
+	for i in 5:
+		var p := Vector3(0.26*cos(i*1.26),rand(0.18,0.33),0.26*sin(i*1.26))
+		part("ball",p,Vector3.ONE*0.55,Color("458336").lightened(rand(0,0.12)))
+		for j in 3:
+			part("ball",p+Vector3(rand(-0.15,0.15),0.21,rand(0,0.19)),Vector3.ONE*0.15,Color("ef3434"))
+
+
+func bank(world: World,y: int) -> int:
+	for x in range(34,41):
+		if world.tile(Vector2i(x,clampi(y,0,World.HEIGHT-1))) in [World.WATER,World.BRIDGE]:
+			return x
+	return 35
+
+
+func bridge(x: int,y: int) -> void:
+	at(ground(Vector2(x+1.5,y+1)))
+	for i in 16:
+		box(Vector3((i-7.5)*0.23,0.045,0),Vector3(0.217,0.11,2.0*DEPTH),
+			Color("9b6036").lightened(rand(0,0.23)))
+	for s in [-1,1]:
+		var z: float = s*(DEPTH-0.09)
+		box(Vector3(0,0.32,z),Vector3(3.66,0.085,0.095),Color("996342"))
+		box(Vector3(0,0.01,z),Vector3(3.68,0.33,0.12),Color("70432c"))
+		for i in 5:
+			var p := Vector3((i-2)*0.85,0.12,z)
+			box(p,Vector3(0.16,0.79,0.16),Color("593822"))
+			box(p+Vector3.UP*0.37,Vector3(0.19,0.08,0.19),Color("eac089"))
+
+
+func strip(st: SurfaceTool,x: float,nx: float,z: float,length: float,w: float,y: float,dy: float,col: Color) -> void:
+	var a := Vector3(x,y,z)
+	var b := Vector3(nx,y,z+length)
+	var c := b+Vector3(w,dy,0)
+	var d := a+Vector3(w,dy,0)
+	st.set_color(col)
+	if w > 0:
+		face(st,a,d,c)
+		face(st,a,c,b)
+	else:
+		face(st,a,c,d)
+		face(st,a,b,c)
+
+
+func grass_color(x: int,y: int) -> Color:
+	var v := noise.get_noise_2d(x,y)*0.5+0.5
+	return Color("477747").lerp(Color("bec365"),v)
+
+
+func turf(st: SurfaceTool,x: int,y: int) -> void:
+	st.set_normal(Vector3.UP)
+	for corner in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.ONE,Vector2i.ZERO,Vector2i.ONE,Vector2i.DOWN]:
+		var tile: Vector2i = Vector2i(x,y)+corner
+		st.set_color(grass_color(tile.x,tile.y))
+		st.add_vertex(ground(Vector2(tile)))
+
+
+func terrain(world: World) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(Color.WHITE)
+	var wet := false
+	var last := float(bank(world,0))
+	for y in World.HEIGHT:
+		var x := bank(world,y)
+		var crossing := world.tile(Vector2i(x,y)) == World.BRIDGE
+		if crossing and not wet:
+			bridge(x,y)
+		wet = crossing
+		for j in 4:
+			var z := (y+j*0.25)*DEPTH
+			var next := lerpf(float(x),float(bank(world,y+1)),maxf(0,(j-1)/4.0))+rand(-0.08,0.08)
+			strip(st,last,next,z,DEPTH/4,3.0,0.012,0,Color("287f98").lightened(rand(0,0.045)))
+			for s in [0,1]:
+				var edge: float = s*3
+				var direction: float = 1-2*s
+				var offset := edge-direction*0.2
+				strip(st,last+offset,next+offset,z,DEPTH/4,0.3*direction,0.048,-0.025,Color("d9bc79"))
+				strip(st,last+edge+0.08*direction,next+edge+0.08*direction,z,DEPTH/4,0.20*direction,0.029,-0.012,Color("72d3bb"))
+				if not crossing and rng.randi_range(0,3) == 0:
+					at(Vector3(last+edge-direction*0.1,0.055,z))
+					for k in 3:
+						part("cone",Vector3(k*0.05,0.14,0),Vector3(0.065,rand(0.27,0.52),0.075),Color("617e32"),Vector3(0,0,rand(-0.4,0.4)))
+					part("ball",Vector3(0,0.04,0.13),Vector3(0.23,0.16,0.28),Color("aa9b78"))
+			last = next
+			at(Vector3.ZERO)
+			box(Vector3(next+rand(0.25,2.6),0.022,z),Vector3(rand(0.09,0.48),0.008,0.023),Color("9ce1d7"))
 	for y in World.HEIGHT:
 		for x in World.WIDTH:
-			var tile := world.tile(Vector2i(x,y))
-			var p := Vector2(x,y)*S
-			if tile in [World.WATER,World.BRIDGE]:
-				draw_rect(Rect2(p,Vector2(49,49)),Color("328fa1"))
-				for i in 6:
-					var f := p + Vector2(rng.randf_range(1,34),rng.randf_range(1,46))
-					draw_line(f,f+Vector2(12,0),Color("a7eceb80"),2)
-				for d in World.DIRS:
-					var n: Vector2i = Vector2i(x,y)+d
-					if not world.inside(n) or world.tile(n) in [World.WATER,World.BRIDGE]:
-						continue
-					var mid := p+Vector2(24,24)+Vector2(d)*24
-					var edge := Vector2(d).orthogonal()*24
-					draw_line(mid-edge,mid+edge,Color("79d2bf"),19)
-					draw_line(mid-edge,mid+edge,Color("f1d390"),10)
-	for y in World.HEIGHT:
-		for x in World.WIDTH:
-			var p := Vector2(x,y)*S+Vector2(24,24)
-			match world.tile(Vector2i(x,y)):
-				World.BRIDGE:
-					draw_rect(Rect2(p-Vector2(24,24),Vector2(48,48)),Color("623f2a"))
-					for j in 4:
-						draw_rect(Rect2(p+Vector2(j*12-23,-23),Vector2(10,46)),Color("dca563"))
-						draw_circle(p+Vector2(j*12-18,-18),1.6,Color("754c33"))
-				World.PINE:
-					pine(p+Vector2(rng.randf_range(-6,6),4))
-				World.STONE:
-					rock(p)
+			var c := grass_color(x,y)
+			var p := ground(Vector2(x,y))
+			turf(st,x,y)
+			var cell := Vector2i(x,y)
+			var kind := world.tile(cell)
+			if kind in [World.WATER,World.BRIDGE]:
+				continue
+			for i in 4:
+				var pos := p+Vector3(rand(0.06,0.94),0.002,rand(0.08,1.35))
+				at(pos,rand(-0.6,0.6))
+				part("drum",Vector3.ZERO,Vector3(rand(0.12,0.52),0.003,rand(0.09,0.28)),c.lightened(rand(0.01,0.07)))
+				if i == 0:
+					for k in 3:
+						part("cone",Vector3(k*0.044,0.05,0),Vector3(0.048,rand(0.08,0.19),0.054),
+							Color("628832") if k else Color("e9cf75"),Vector3(0,0,k*0.38))
+			if world.deposits.has(cell):
+				at(ground(Vector2(cell)+Vector2(rand(0.41,0.59),rand(0.4,0.6))),rand(0,TAU))
+				match world.deposits[cell]:
+					"wood": tree()
+					"stone": stone(false)
+					"gold": stone(true)
+					"food": berries()
+	var bed := MeshInstance3D.new()
+	bed.mesh = st.commit()
+	bed.material_override = material
+	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bed)
+
+
+func setup(world: World) -> void:
+	rng.seed = 19234
+	noise.seed = 326
+	noise.frequency = 0.13
+	terrain(world)
+	bake()

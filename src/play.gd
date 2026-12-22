@@ -7,7 +7,7 @@ const INK := Color("10252cf2")
 const GOLD := Color("ffce79")
 const IVORY := Color("fff3d4")
 var world := preload("res://src/simulation/village.gd").new()
-var village := preload("res://src/village_art.gd").new()
+var stage := preload("res://src/stage.gd").new()
 var mode := ""
 var notice := ""
 var countdown := 0.0
@@ -32,21 +32,9 @@ var hud := Control.new()
 
 
 func _ready() -> void:
-	# La carte fixe est dessinée une seule fois dans une texture.
-	var cache := SubViewport.new()
-	cache.size = Vector2i(World.WIDTH,World.HEIGHT)*S
-	cache.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(cache)
-	var land := Land.new()
-	land.world = world
-	cache.add_child(land)
+	add_child(stage)
+	stage.setup(world)
 	add_child(field)
-	var ground := Sprite2D.new()
-	ground.centered = false
-	ground.texture = cache.get_texture()
-	field.add_child(ground)
-	village.world = world
-	field.add_child(village)
 	field.add_child(actors)
 	actors.draw.connect(draw_units)
 	var image := Image.create_empty(World.WIDTH,World.HEIGHT,false,Image.FORMAT_RGB8)
@@ -80,6 +68,7 @@ func update_camera() -> void:
 	center = center.clamp(half.max(Vector2.ZERO).min(map_size()/2), (map_size()-half).max(map_size()/2))
 	field.scale = Vector2.ONE*zoom
 	field.position = size/2 - center*zoom
+	stage.focus(center,size.y,zoom)
 
 
 func local_point(screen: Vector2) -> Vector2:
@@ -111,7 +100,7 @@ func _process(delta: float) -> void:
 		world.advance()
 		accumulator -= 1.0
 	countdown -= delta
-	village.queue_redraw()
+	stage.sync(self)
 	flash = maxf(0,flash-delta)
 	actors.queue_redraw()
 	hud.queue_redraw()
@@ -125,7 +114,7 @@ func pick(a: Vector2, b: Vector2, additive: bool) -> void:
 	var closest := -1
 	var radius := 25.0
 	for i in world.units.size():
-		var p := shown(i)-Vector2(0,11)
+		var p := shown(i)-Vector2(0,16)
 		if clicked:
 			if p.distance_to(b) < radius:
 				closest = i
@@ -240,43 +229,18 @@ func draw_units() -> void:
 		for slot in targets:
 			var dest := (Vector2(slot)+Vector2(0.5,0.5))*S
 			actors.draw_arc(dest,10+flash*6,0,TAU,24,Color("fff1a0"),3,true)
-	for i in world.units.size():
-		var u: Dictionary = world.units[i]
-		var p := shown(i)
-		actors.draw_set_transform(p,0,Vector2(1,0.48))
-		actors.draw_circle(Vector2.ZERO,17,Color("21261c68"))
-		if selection.has(i):
-			actors.draw_arc(Vector2.ZERO,21,0,TAU,36,Color("184536"),6,true)
-			actors.draw_arc(Vector2.ZERO,21,0,TAU,36,Color("fff593"),3,true)
-		var walk := sin((world.tick+accumulator)*PI/4) if u.progress else 0.0
-		actors.draw_set_transform(p,0,Vector2(u.face,1))
-		for s in [-1,1]:
-			actors.draw_line(Vector2(s*4,-12),Vector2(s*(5+walk*3),-2),Color("47332d"),6)
-		actors.draw_set_transform(p-Vector2(0,absf(walk)*2),0,Vector2(u.face,1))
-		if u.has("worker"):
-			actors.draw_rect(Rect2(-9,-23,18,17),Color("8b421e"))
-			actors.draw_rect(Rect2(-7,-22,14,13),Color("ffad3d"))
-			actors.draw_circle(Vector2(0,-26),7,Color("f7c38e"))
-			actors.draw_circle(Vector2(0,-33),8,Color("ad6022"))
-			actors.draw_rect(Rect2(-14,-33,28,5),GOLD)
-			var swing := sin(world.tick*0.42)*9 if world.working(i) else 0.0
-			actors.draw_line(Vector2(9,-8),Vector2(16,-26+swing),Color("643821"),4)
-			actors.draw_circle(Vector2(16,-26+swing),5,Color("d9e2dd"))
-			continue
-		actors.draw_line(Vector2(13,0),Vector2(13,-43),Color("533023"),3)
-		actors.draw_colored_polygon(PackedVector2Array([Vector2(9,-40),Vector2(13,-51),Vector2(17,-40)]),IVORY)
-		actors.draw_rect(Rect2(10,-36,3,7),GOLD)
-		actors.draw_rect(Rect2(-10,-24,20,16),Color("152f52"))
-		actors.draw_rect(Rect2(-7,-23,14,13),Color("327ac5"))
-		actors.draw_rect(Rect2(-6,-14,14,3),Color("e9b55b"))
-		actors.draw_circle(Vector2(1,-29),9,Color("233340"))
-		actors.draw_circle(Vector2(3,-27),6,Color("f1ba86"))
-		actors.draw_arc(Vector2(1,-29),6,PI,TAU,16,Color("cfdfdf"),6,true)
-		actors.draw_line(Vector2(-9,-29),Vector2(11,-29),Color("405360"),3)
-		actors.draw_circle(Vector2(-8,-16),9,Color("ffe2a1"))
-		actors.draw_circle(Vector2(-8,-16),7,Color("21478c"))
-		actors.draw_circle(Vector2(-8,-16),3,GOLD)
+	for i in selection:
+		actors.draw_set_transform(shown(i),0,Vector2(1,0.68))
+		actors.draw_arc(Vector2.ZERO,21,0,TAU,40,Color("193d38"),5,true)
+		actors.draw_arc(Vector2.ZERO,21,0,TAU,40,Color("fff087"),2.6,true)
 	actors.draw_set_transform(Vector2.ZERO)
+	for cell in world.sites:
+		var site: Dictionary = world.sites[cell]
+		if site.left > 0:
+			var start := (Vector2(cell)+Vector2.ONE)*S-Vector2(42,56)
+			actors.draw_rect(Rect2(start,Vector2(84,11)),INK)
+			var progress: float = 1.0-float(site.left)/world.rules[site.kind].ticks
+			actors.draw_rect(Rect2(start+Vector2(2,2),Vector2(progress*80,7)),GOLD)
 
 
 func label(h: Control, pos: Vector2, msg: String, color: Color, px := 16) -> void:

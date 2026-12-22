@@ -2,6 +2,19 @@
 
 Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur PC Windows.
 
+## M2 — Vue 3D du village
+
+Le producteur a confirmé la sortie des villageois encerclés et la construction des maisons et des fermes. Pour tester la refonte, fermer la partie puis rouvrir **Jouer**. Les commandes restent identiques. Zoomer avec la molette, déplacer les soldats sur le pont, puis sélectionner un villageois et choisir Maison ou Ferme. Un modèle translucide montre le bâtiment avant le clic sur un emplacement vert.
+
+La caméra orthographique a une inclinaison fixe de 43 degrés. La profondeur de la carte compense cette inclinaison pour conserver les coordonnées des clics et de la sélection de M2. La simulation reste en deux dimensions et en nombres entiers. Aucune physique 3D ne participe aux règles.
+
+- `src/stage.gd` assure la caméra, l’éclairage, les ombres, les animations, le remplacement des chantiers et l’aperçu de placement.
+- `src/geometry.gd` génère les maillages et regroupe les formes répétées avec MultiMesh.
+- `src/land.gd` produit le terrain, les rives, les ponts et les ressources. `src/village_art.gd` définit les bâtiments et les personnages.
+- `src/play.gd` conserve les commandes et les panneaux 2D. Le menu de pause et la mini-carte restent en 2D.
+
+Le test `tests/test_vue_3d.gd` vérifie la correspondance entre écran et terrain à quatre zooms, l’aperçu et l’absence de modification de la simulation par le rendu. Le test de charge à 200 unités reste à réaliser.
+
 ## M2 — Le village
 
 M1 validé sur le PC du producteur. Fermer la fenêtre de M1 et relancer **Jouer**. La carte conserve ses douze soldats. Quatre villageois orange commencent devant la halle au toit bleu.
