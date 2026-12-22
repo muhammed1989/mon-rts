@@ -74,14 +74,14 @@ func run() -> void:
 		var stock: int = game.world.stock[task[2]]
 		mouse(MOUSE_BUTTON_RIGHT,aim,true)
 		mouse(MOUSE_BUTTON_RIGHT,aim,false)
-		game._process(9.0)
+		game._process(20.0)
 		print(task[2], " ",game.world.stock[task[2]]-stock)
 		check(game.world.stock[task[2]] > stock,"Récolte "+task[2])
 	var button: Vector2 = game.build_choice(0).get_center()
 	mouse(MOUSE_BUTTON_LEFT,button,true)
 	mouse(MOUSE_BUTTON_LEFT,button,false)
 	check(game.mode == "house","Bouton Maison")
-	var dest: Vector2 = game.field.position + Vector2(21.5,27.5)*48*game.zoom
+	var dest: Vector2 = game.field.position + Vector2(15.5,23.5)*48*game.zoom
 	mouse(MOUSE_BUTTON_LEFT,dest,true)
 	mouse(MOUSE_BUTTON_LEFT,dest,false)
 	game._process(14.0)
@@ -107,7 +107,7 @@ func run() -> void:
 		var choice: Vector2 = game.build_choice(index).get_center()
 		mouse(MOUSE_BUTTON_LEFT,choice,true)
 		mouse(MOUSE_BUTTON_LEFT,choice,false)
-		var spot := Vector2(26.5,17.5) if index == 1 else Vector2(24.5,19.5)
+		var spot := Vector2(26.5,17.5) if index == 1 else Vector2(14.5,19.5)
 		var build: Vector2 = game.field.position + spot*48*game.zoom
 		mouse(MOUSE_BUTTON_LEFT,build,true)
 		mouse(MOUSE_BUTTON_LEFT,build,false)
@@ -116,16 +116,16 @@ func run() -> void:
 	check(game.world.can_advance(),"Bâtiments achevés")
 	mouse(MOUSE_BUTTON_LEFT,hall,true)
 	mouse(MOUSE_BUTTON_LEFT,hall,false)
-	var age_button: Vector2 = game.AGE_BOX.get_center()
+	var age_button: Vector2 = game.AGE_BOX.get_center()*game.UI_SCALE
 	mouse(MOUSE_BUTTON_LEFT,age_button,true)
 	mouse(MOUSE_BUTTON_LEFT,age_button,false)
 	game._process(6.1)
 	check(game.world.age == 2,"Âge II")
-	var barracks: Vector2 = game.field.position + Vector2(25,20)*48*game.zoom
+	var barracks: Vector2 = game.field.position + Vector2(15,20)*48*game.zoom
 	mouse(MOUSE_BUTTON_LEFT,barracks,true)
 	mouse(MOUSE_BUTTON_LEFT,barracks,false)
 	check(game.menu and not game.hall_open,"Ouverture caserne")
-	var archer: Vector2 = game.row_box(1).get_center()
+	var archer: Vector2 = game.row_box(1).get_center()*game.UI_SCALE
 	mouse(MOUSE_BUTTON_LEFT,archer,true)
 	mouse(MOUSE_BUTTON_LEFT,archer,false)
 	game._process(4.1)
@@ -145,5 +145,13 @@ func run() -> void:
 	check(game.stage.figures[12].visible and not game.world.owned(12),"Corps non sélectionnable")
 	game._process(8.2)
 	check(not game.stage.figures[12].visible,"Disparition")
+	check(game.edge_direction(Vector2(32,300)) == Vector2.LEFT,"Bord élargi")
+	var bush := Vector2i(27,20)
+	check(game.world.deposits.has(bush),"Buisson disponible")
+	game.world.reserves[bush] = 4
+	game.world.assign([13],bush)
+	game._process(14.0)
+	check(not game.world.deposits.has(bush),"Épuisement des baies")
+	check(not game.stage.land.deposit_parts.has(bush),"Disparition graphique du buisson")
 	print("Fin du test de commandes")
 	quit(1 if failed else 0)

@@ -6,9 +6,18 @@ Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur 
 
 La carte passe de 64 × 48 à 96 × 72 cases, soit 2,25 fois la surface initiale. La zone de départ conserve la halle, les quatre villageois et les douze soldats. La rivière compte six ponts. Les nouvelles régions abritent des ressources, des forêts et deux des trois camps.
 
+### Correctif M3 — Récolte et interface compacte
+
+1. Déplacer le pointeur près du bord de la fenêtre pour explorer la carte. Les panneaux permanents du bas ont été retirés. Les raccourcis H, B, E, V et T figurent en haut.
+2. Sélectionner un villageois pour ouvrir le petit menu de construction. M construit une maison, F une ferme, C une caserne et L un moulin. La grande halle a désormais un beffroi, un escalier et des bannières.
+3. Survoler une ressource pour lire sa réserve, puis faire un clic droit avec un villageois sélectionné. Les symboles représentent les baies, la hache, la pioche, le blé ou la livraison. Les travailleurs transportent 12 unités au maximum. Seule la livraison augmente le stock. Une fois la source épuisée, réaffecter le villageois.
+4. La halle accepte toutes les ressources. La nourriture est aussi livrée au moulin achevé le plus proche. Ce bâtiment facultatif coûte 55 bois et 15 pierres. Les fermes sont cultivées par leurs constructeurs dès la fin des travaux. Un clic droit sur un champ permet de réaffecter des villageois. Sans travailleurs, un champ ne produit rien.
+5. Les buissons (84), les arbres (120), la pierre (160) et les filons d’or (180 par case) sont limités. Leurs modèles disparaissent à épuisement. Les champs restent cultivables pour assurer la suite. Les ressources et capacités sont réglables dans `data/economie.json`. La mini-carte indique les gisements d’or en jaune.
+6. La halle affiche le déficit exact de chaque ressource, les bâtiments inachevés et les recherches en attente. Le test `tests/test_recolte.gd` contrôle les livraisons, l’épuisement, le travail au champ, le moulin et les empreintes des états.
+
 ### Correctif M3 — Halle et caserne
 
-- Placer le pointeur dans les 14 derniers pixels d’un bord de la fenêtre active fait défiler la carte. La caméra s’arrête quand le curseur sort de la fenêtre ou que le panneau de recherche ou de pause est ouvert.
+- Placer le pointeur dans les 44 derniers pixels d’un bord de la fenêtre active fait défiler la carte. La caméra s’arrête quand le curseur sort de la fenêtre pendant la pause ou au survol des commandes.
 - Une épée apparaît près de la souris au survol d’un ennemi. Les unités humaines tombées restent visibles huit secondes, sans occuper de case. Les tours et canons détruits disparaissent directement.
 - Les maisons et la halle commencent en bois et chaume, dans un style librement inspiré du haut Moyen Âge. Leur aspect évolue avec les âges.
 - Le passage à l’âge suivant demande une ferme et une caserne achevées, les ressources affichées et une file de recherche libre. Les bâtiments restent valables aux âges suivants. Les prérequis sont contrôlés par la simulation et par le panneau.
@@ -58,7 +67,7 @@ M1 validé sur le PC du producteur. Fermer la fenêtre de M1 et relancer **Jouer
 3. Choisir Maison (M) ou Ferme (F), puis cliquer sur un emplacement vert. Un clic droit annule la pose. Un clic droit sur le chantier avec des villageois reprend les travaux. Plusieurs ouvriers accélèrent la construction.
 4. Appuyer sur R pour recruter à la halle. Chaque villageois coûte 40 nourritures et se forme en cinq secondes. La file réserve les places. H recentre sur la halle.
 
-Une maison coûte 60 bois et ajoute cinq places. Une ferme coûte 80 bois et 20 pierres et produit trois nourritures par seconde. Les gisements sont inépuisables pour cet exercice. Les ressources rejoignent directement le stock. L’or est conservé pour les dépenses ultérieures.
+Une maison coûte 60 bois et ajoute cinq places. Une ferme coûte 80 bois et 20 pierres. Les règles de récolte de M2 ont été remplacées au M3.
 
 ### Correctif M2 — Construction et circulation
 

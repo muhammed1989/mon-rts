@@ -4,6 +4,7 @@ const World = preload("res://src/simulation/world.gd")
 const S := 48
 const PITCH := 0.75
 const DEPTH := 1.0 / sin(PITCH)
+var deposit_parts := {}
 var rng := RandomNumberGenerator.new()
 var noise := FastNoiseLite.new()
 
@@ -143,12 +144,20 @@ func terrain(world: World) -> void:
 						part("cone",Vector3(k*0.044,0.05,0),Vector3(0.048,rand(0.08,0.19),0.054),
 							Color("628832") if k else Color("e9cf75"),Vector3(0,0,k*0.38))
 			if world.deposits.has(cell):
+				var starts := {}
+				for k in shapes:
+					starts[k] = batches.get(k,[]).size()
 				at(ground(Vector2(cell)+Vector2(rand(0.41,0.59),rand(0.4,0.6))),rand(0,TAU))
 				match world.deposits[cell]:
 					"wood": tree()
 					"stone": stone(false)
 					"gold": stone(true)
 					"food": berries()
+				var parts := []
+				for k in shapes:
+					for index in range(starts[k],batches.get(k,[]).size()):
+						parts.append([k,index])
+				deposit_parts[cell] = parts
 	var bed := MeshInstance3D.new()
 	bed.mesh = st.commit()
 	bed.material_override = material
@@ -162,3 +171,13 @@ func setup(world: World) -> void:
 	noise.frequency = 0.13
 	terrain(world)
 	bake()
+
+
+func refresh_deposits(world: World) -> void:
+	if deposit_parts.size() == world.deposits.size():
+		return
+	for p in deposit_parts.keys():
+		if not world.deposits.has(p):
+			for part_id in deposit_parts[p]:
+				meshes[part_id[0]].set_instance_transform(part_id[1],Transform3D(Basis.IDENTITY,Vector3(0,-200,0)))
+			deposit_parts.erase(p)

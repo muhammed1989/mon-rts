@@ -5,7 +5,8 @@
 			"food": 40
 		},
 		"ticks": 100,
-		"yield_per_second": 4
+		"yield_per_second": 4,
+		"capacity": 12
 	},
 	"house": {
 		"name": "Maison",
@@ -23,7 +24,7 @@
 		},
 		"ticks": 240,
 		"beds": 0,
-		"yield_per_second": 3
+		"yield_per_second": 4
 	},
 	"hall": {
 		"name": "Halle"
@@ -36,5 +37,20 @@
 		},
 		"ticks": 200,
 		"beds": 0
+	},
+	"mill": {
+		"name": "Moulin",
+		"cost": {
+			"wood": 55,
+			"stone": 15
+		},
+		"ticks": 180,
+		"beds": 0
+	},
+	"reserves": {
+		"food": 84,
+		"wood": 120,
+		"gold": 180,
+		"stone": 160
 	}
 }

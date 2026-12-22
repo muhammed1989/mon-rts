@@ -17,7 +17,8 @@ func _initialize() -> void:
 			return
 		var ids := [12,13,14,15]
 		var wood: int = v.stock.wood
-		if v.build(ids,v.HALL,"house") or v.stock.wood != wood or not v.build(ids,Vector2i(21,27),"house"):
+		if v.build(ids,v.HALL,"house") or v.stock.wood != wood or not v.build(ids,Vector2i(14,22),"house"):
+			print(v.message)
 			quit(2)
 			return
 		for t in 220:
@@ -29,7 +30,7 @@ func _initialize() -> void:
 			quit(4)
 			return
 		var food: int = v.stock.food
-		for t in 300:
+		for t in 500:
 			v.advance()
 		if v.units.size() != 17 or v.stock.food <= food:
 			quit(5)

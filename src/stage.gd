@@ -2,6 +2,7 @@ extends Node3D
 
 const Land = preload("res://src/land.gd")
 const Model = preload("res://src/village_art.gd")
+var land := Land.new()
 var camera := Camera3D.new()
 var buildings := {}
 var figures := []
@@ -38,7 +39,6 @@ func setup(world) -> void:
 	sun.shadow_normal_bias = 1.6
 	sun.shadow_bias = 0.16
 	add_child(sun)
-	var land := Land.new()
 	add_child(land)
 	land.setup(world)
 	var leg := Model.new()
@@ -105,6 +105,7 @@ func placement(view) -> void:
 
 func sync(view) -> void:
 	placement(view)
+	land.refresh_deposits(scene_world)
 	for cell in scene_world.sites:
 		var site: Dictionary = scene_world.sites[cell]
 		var kind: String = "site" if site.left else site.kind

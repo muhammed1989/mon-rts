@@ -52,7 +52,17 @@ func timber_house(kind: String, age: int) -> void:
 func building(kind: String, age := 1) -> void:
 	at(Vector3.ZERO,-0.26)
 	box(Vector3(0,0.012,0),Vector3(1.86,0.036,2.1),Color("b69055"))
-	if kind == "site":
+	if kind == "mill":
+		part("coat",Vector3(0,0.82,0),Vector3(1.48,1.63,1.48),PLASTER)
+		part("cone",Vector3(0,1.93,0),Vector3(1.49,0.86,1.49),Color("ad512a"))
+		box(Vector3(0,0.34,0.68),Vector3(0.45,0.68,0.1),TIMBER)
+		for j in 4:
+			var a := PI/4+j*PI/2
+			var d := Vector3(cos(a),sin(a),0)
+			box(Vector3(0,1.48,0.86)+d*0.57,Vector3(1.2,0.07,0.08),TIMBER,Vector3(0,0,a))
+			box(Vector3(0,1.48,0.87)+d*0.78,Vector3(0.72,0.23,0.045),Color("ffedba"),Vector3(0,0,a))
+		part("ball",Vector3(0,1.48,0.91),Vector3.ONE*0.33,TIMBER)
+	elif kind == "site":
 		for x in [-0.77,0.77]:
 			for z in [-0.8,0.8]:
 				box(Vector3(x,0.47,z),Vector3(0.13,0.94,0.13),TIMBER)
@@ -72,6 +82,28 @@ func building(kind: String, age := 1) -> void:
 			for j in 4:
 				box(Vector3(s*0.92,0.24,j*0.64-0.96),Vector3(0.09,0.48,0.09),TIMBER)
 			box(Vector3(s*0.92,0.32,0),Vector3(0.06,0.1,2.05),Color("d9a673"))
+	elif kind == "hall" and age <= 2:
+		# Grande salle à soubassement de pierre, galerie et beffroi en bois.
+		var roof := Color("75452a") if age == 1 else Color("285e84")
+		box(Vector3(0,0.22,0),Vector3(1.9,0.44,1.74),Color("968474"))
+		box(Vector3(0,0.88,0),Vector3(1.68,1.02,1.43),Color("eac28a"))
+		for i in 5:
+			box(Vector3(-0.83+0.415*i,0.86,0.81),Vector3(0.105,1.12,0.11),TIMBER)
+		for s in [-1,1]:
+			box(Vector3(s*0.84,0.85,0),Vector3(0.09,1.02,1.49),Color("90603d"))
+			box(Vector3(s*0.6,0.98,0.74),Vector3(0.26,0.45,0.1),BLUE)
+			box(Vector3(s*0.6,0.99,0.8),Vector3(0.14,0.14,0.05),SUN,Vector3(0,0,PI/4))
+		box(Vector3(0,0.67,0.77),Vector3(0.56,0.94,0.12),TIMBER)
+		for j in 3:
+			box(Vector3(0,0.08+0.1*j,1.04-0.09*j),Vector3(0.84,0.14,0.23),Color("ccb495"))
+			part("roof",Vector3(0,1.65+j*0.135,0),Vector3(2.28-j*0.5,0.85-j*0.18,2.14-j*0.48),roof.lightened(j*0.08))
+		box(Vector3(0,2.12,0),Vector3(0.72,0.76,0.72),TIMBER)
+		for s in [-1,1]:
+			box(Vector3(s*0.16,2.26,0.37),Vector3(0.14,0.31,0.05),SUN)
+		part("roof",Vector3(0,2.79,0),Vector3(1.09,0.74,1.09),roof)
+		box(Vector3(0,3.32,0),Vector3(0.06,0.93,0.06),TIMBER)
+		box(Vector3(0.43,3.54,0),Vector3(0.86,0.45,0.06),BLUE)
+		box(Vector3(0.23,3.54,0.04),Vector3(0.21,0.21,0.06),SUN,Vector3(0,0,PI/4))
 	elif age <= 2 or kind == "barracks":
 		timber_house(kind,age)
 	else:

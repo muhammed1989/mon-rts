@@ -2,6 +2,7 @@ extends Node3D
 
 # Une série d'instances par forme. Les dimensions sont en cases de terrain.
 var batches := {}
+var meshes := {}
 var frame := Transform3D.IDENTITY
 var shapes := {}
 var material := StandardMaterial3D.new()
@@ -70,6 +71,7 @@ func bake() -> void:
 			mesh.set_instance_color(i,items[i][1])
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mesh
+		meshes[key] = mesh
 		node.material_override = material
 		add_child(node)
 	batches.clear()
