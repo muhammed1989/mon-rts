@@ -7,3 +7,5 @@
 Pour toute nouvelle ressource externe, indiquer son chemin, son auteur, son origine, sa licence et les modifications effectuées.
 
 Les soldats, la carte, le décor et les éléments de commande de M1 sont des dessins originaux générés par les scripts du projet.
+
+M2 utilise des formes originales dessinées par le jeu pour les villageois, la halle, les chantiers, les maisons, les fermes, les baies et les gisements. Aucun fichier externe supplémentaire.

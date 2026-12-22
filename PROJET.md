@@ -2,7 +2,26 @@
 
 Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur PC Windows.
 
-## M1 — Le gué d’Ambre
+## M2 — Le village
+
+M1 validé sur le PC du producteur. Fermer la fenêtre de M1 et relancer **Jouer**. La carte conserve ses douze soldats. Quatre villageois orange commencent devant la halle au toit bleu.
+
+1. Appuyer sur V ou cliquer sur Villageois pour les sélectionner. T reste réservé aux soldats.
+2. Faire un clic droit sur des baies rouges, des pins, des rochers gris ou un gisement jaune pour récolter nourriture, bois, pierre ou or. Le travail commence à proximité du dépôt. Un nouvel ordre remplace la tâche en cours.
+3. Choisir Maison (M) ou Ferme (F), puis cliquer sur un emplacement vert. Un clic droit annule la pose. Un clic droit sur le chantier avec des villageois reprend les travaux. Plusieurs ouvriers accélèrent la construction.
+4. Appuyer sur R pour recruter à la halle. Chaque villageois coûte 40 nourritures et se forme en cinq secondes. La file réserve les places. H recentre sur la halle.
+
+Une maison coûte 60 bois et ajoute cinq places. Une ferme coûte 80 bois et 20 pierres et produit trois nourritures par seconde. Les gisements sont inépuisables pour cet exercice. Les ressources rejoignent directement le stock. L’or est conservé pour les dépenses ultérieures.
+
+### Architecture et vérification
+
+Les règles économiques de `src/simulation/village.gd` étendent la simulation de M1. Les coûts, durées en pas et rendements se règlent dans `data/economie.json`. Le rendu de la halle, des maisons, des fermes et des gisements se trouve dans `src/village_art.gd`.
+
+Le scénario `tests/test_village.gd` rejoue deux fois la récolte, le refus d’un chantier invalide, les dépenses, la construction et le recrutement. Les empreintes finales doivent correspondre. `tests/test_play.gd` vérifie les raccourcis et les clics. L’objectif de performance avec 200 unités reste à mesurer.
+
+Prochaine étape après validation du producteur — M3, combats, familles militaires, âges et technologies.
+
+## Historique M1 — Le gué d’Ambre
 
 Le raccourci **Jouer** ouvre directement la carte. Fermer d’abord toute ancienne fenêtre du jeu. L’exercice comprend douze soldats, des bosquets, des rochers et une rivière traversée par quatre ponts. Aucune économie ni attaque à ce stade.
 
@@ -18,7 +37,7 @@ La scène `src/play.tscn` affiche le terrain de `src/land.gd` mis en cache et in
 
 Tests Godot de la sélection, du zoom, de la pause et du déplacement. Deux mondes reçoivent les mêmes ordres avec contrôle des empreintes et des collisions. Les essais portent sur douze unités. Les embouteillages de grands groupes restent à évaluer, ainsi que l’objectif de 60 images par seconde avec 200 unités. Aucun test réseau au M1.
 
-Prochaine étape après validation : M2, économie et production.
+M2 réalisé après validation.
 
 ## M0 — Historique
 

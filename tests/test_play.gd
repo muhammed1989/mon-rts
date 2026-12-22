@@ -56,5 +56,28 @@ func run() -> void:
 	check(game.help.visible,"Accueil")
 	key(KEY_F1)
 	check(not game.help.visible,"Reprise")
+	key(KEY_V)
+	check(game.selection.size() == 4,"Sélection villageois")
+	for task in [[17,26,"food"],[19,18,"wood"],[31,23,"stone"],[24,28,"gold"]]:
+		var aim: Vector2 = game.field.position + (Vector2(task[0],task[1])+Vector2(0.5,0.5))*48*game.zoom
+		var stock: int = game.world.stock[task[2]]
+		mouse(MOUSE_BUTTON_RIGHT,aim,true)
+		mouse(MOUSE_BUTTON_RIGHT,aim,false)
+		game._process(9.0)
+		print(task[2], " ",game.world.stock[task[2]]-stock)
+		check(game.world.stock[task[2]] > stock,"Récolte "+task[2])
+	var button: Vector2 = game.action_box(1).get_center()
+	mouse(MOUSE_BUTTON_LEFT,button,true)
+	mouse(MOUSE_BUTTON_LEFT,button,false)
+	check(game.mode == "house","Bouton Maison")
+	var dest: Vector2 = game.field.position + Vector2(21.5,27.5)*48*game.zoom
+	mouse(MOUSE_BUTTON_LEFT,dest,true)
+	mouse(MOUSE_BUTTON_LEFT,dest,false)
+	game._process(14.0)
+	check(game.world.capacity == 23,"Construction")
+	key(KEY_R)
+	game._process(5.0)
+	check(game.world.units.size() == 17,"Recrutement")
+	game.shown(16)
 	print("Fin du test de commandes")
 	quit(1 if failed else 0)
