@@ -1,0 +1,7 @@
+.godot/
+/Godot/
+/build/
+*.tmp
+*.lnk
+Thumbs.db
+desktop.ini
