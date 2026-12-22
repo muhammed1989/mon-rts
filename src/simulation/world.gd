@@ -131,6 +131,39 @@ func order(ids: Array, target: Vector2i) -> Array:
 
 
 
+# Remonter depuis la première case libre et décaler toute la file.
+# Chaque allié attend la libération de la case suivante avant de partir.
+func clear_lane(first: Vector2i, destination: Vector2i) -> void:
+	var reserved := {destination:true}
+	for u in units:
+		reserved[u.goal] = true
+	var queue := [first]
+	var parent := {first:first}
+	var head := 0
+	while head < queue.size():
+		var p: Vector2i = queue[head]
+		head += 1
+		if not occupied.has(p):
+			if reserved.has(p):
+				continue
+			var delay := 0
+			while p != first:
+				var previous: Vector2i = parent[p]
+				var ally := units[occupied[previous]]
+				ally.goal = p
+				ally.path = [p]
+				ally.retry = tick + 1 + delay
+				delay += SIDE / STRIDE
+				p = previous
+			return
+		var blocker := units[occupied[p]]
+		if blocker.cell != blocker.next or blocker.cell != blocker.goal:
+			continue
+		for d in DIRS:
+			var n: Vector2i = p+d
+			if free_ground(n) and not parent.has(n):
+				parent[n] = p
+				queue.append(n)
 
 
 func unblock(u: Dictionary) -> void:
@@ -155,15 +188,7 @@ func unblock(u: Dictionary) -> void:
 	var detour := route(u.cell, u.goal, true) if not occupied.has(u.goal) else []
 	# Ouvrir un passage si un marcheur est enfermé dans un groupe au repos.
 	if detour.is_empty() and not u.path.is_empty() and occupied.has(u.path.back()):
-		var blocker := units[occupied[u.path.back()]]
-		if blocker.cell == blocker.goal and blocker.squad != u.squad:
-			for d in DIRS:
-				var side: Vector2i = blocker.cell + d
-				if free_ground(side) and not occupied.has(side) and side != u.goal:
-					blocker.goal = side
-					blocker.path = [side]
-					blocker.retry = 0
-					break
+		clear_lane(u.path.back(),u.goal)
 	var long_way: bool = not u.path.is_empty() and detour.size() > u.path.size()+8
 	var wait_for_group: bool = long_way and occupied.has(u.path.back()) and (
 		units[occupied[u.path.back()]].squad == u.squad)

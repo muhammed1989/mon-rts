@@ -13,6 +13,12 @@ M1 validé sur le PC du producteur. Fermer la fenêtre de M1 et relancer **Jouer
 
 Une maison coûte 60 bois et ajoute cinq places. Une ferme coûte 80 bois et 20 pierres et produit trois nourritures par seconde. Les gisements sont inépuisables pour cet exercice. Les ressources rejoignent directement le stock. L’or est conservé pour les dépenses ultérieures.
 
+### Correctif M2 — Construction et circulation
+
+Sélectionner un villageois orange ou appuyer sur V ouvre le panneau **Construire** en bas à droite. Cliquer sur Maison ou Ferme, puis sur un emplacement vert. Le texte près du curseur indique si le terrain est libre. Un clic droit annule la pose.
+
+Quand un villageois est encerclé, les alliés au repos se décalent en chaîne depuis une case libre. Le test `tests/test_passage.gd` reproduit deux rangées de douze soldats au total et contrôle quatre directions de sortie, les réservations et le déterminisme. Le scénario de commandes teste aussi le panneau et la construction à la souris.
+
 ### Architecture et vérification
 
 Les règles économiques de `src/simulation/village.gd` étendent la simulation de M1. Les coûts, durées en pas et rendements se règlent dans `data/economie.json`. Le rendu de la halle, des maisons, des fermes et des gisements se trouve dans `src/village_art.gd`.

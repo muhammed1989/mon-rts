@@ -132,6 +132,8 @@ func pick(a: Vector2, b: Vector2, additive: bool) -> void:
 				radius = p.distance_to(b)
 		elif (box.has_point(p) or box.has_point(shown(i))) and not selection.has(i):
 			selection.append(i)
+	if clicked and not additive:
+		countdown = 0
 	if closest >= 0:
 		if additive and selection.has(closest):
 			selection.erase(closest)
@@ -195,6 +197,12 @@ func _input(e: InputEvent) -> void:
 				update_camera()
 		MOUSE_BUTTON_LEFT:
 			if e.pressed:
+				if show_build_menu() and build_panel().has_point(cursor):
+					for i in 2:
+						if build_choice(i).has_point(cursor):
+							command(i+1)
+							return
+					return
 				for i in 5:
 					if action_box(i).has_point(cursor):
 						command(i)
@@ -217,6 +225,8 @@ func _input(e: InputEvent) -> void:
 			if e.pressed and mode != "":
 				mode = ""
 				countdown = 0
+			elif e.pressed and show_build_menu() and build_panel().has_point(cursor):
+				return
 			elif e.pressed and not selection.is_empty():
 				var point := Vector2i((p/S).floor())
 				targets = world.assign(selection,point)
@@ -293,6 +303,49 @@ func draw_hud(h: Control) -> void:
 	economy_hud(h)
 
 
+func show_build_menu() -> bool:
+	return mode.is_empty() and not world.workers(selection).is_empty()
+
+
+func build_panel() -> Rect2:
+	return Rect2(size.x-309,size.y-334,291,232)
+
+
+func build_choice(index: int) -> Rect2:
+	return Rect2(build_panel().position + Vector2(11,58+index*84),Vector2(269,77))
+
+
+func draw_build_menu(h: Control) -> void:
+	var panel := build_panel()
+	var origin := panel.position
+	var count := world.workers(selection).size()
+	h.draw_rect(panel,INK)
+	h.draw_rect(panel,GOLD,false,2)
+	label(h,origin+Vector2(14,26),"Construire",GOLD,21)
+	label(h,origin+Vector2(14,47),"%d villageois   •   Choisis un bâtiment" % count,IVORY,14)
+	for i in 2:
+		var r := build_choice(i)
+		var k := "house" if i == 0 else "farm"
+		var pos := r.position
+		var hover := r.has_point(cursor)
+		h.draw_rect(r,Color("38685f") if hover else Color("204348"))
+		h.draw_rect(r,GOLD if hover else Color("658180"),false,1)
+		if i == 0:
+			h.draw_rect(Rect2(pos+Vector2(14,32),Vector2(36,28)),IVORY)
+			h.draw_rect(Rect2(pos+Vector2(26,42),Vector2(12,18)),Color("673c2a"))
+			h.draw_colored_polygon(PackedVector2Array([pos+Vector2(7,34),
+				pos+Vector2(32,12),pos+Vector2(57,34)]),Color("f18a55"))
+		else:
+			h.draw_rect(Rect2(pos+Vector2(11,16),Vector2(42,45)),Color("925535"))
+			for x in [17,27,37,47]:
+				for y in [28,40,52]:
+					h.draw_line(pos+Vector2(x-3,y+3),pos+Vector2(x+2,y-6),GOLD,5)
+		label(h,pos+Vector2(67,24),"Maison   [M]" if i == 0 else "Ferme   [F]",IVORY,18)
+		label(h,pos+Vector2(67,46),cost(k),GOLD,15)
+		var effect := "+%d places" % world.rules.house.beds if i == 0 else "+%d nourriture / s" % world.rules.farm.yield_per_second
+		label(h,pos+Vector2(67,66),effect,Color("ace7c0"),14)
+
+
 func action_box(i: int) -> Rect2:
 	return Rect2(18+i*188,size.y-84,180,66)
 
@@ -328,6 +381,8 @@ func cost(kind: String) -> String:
 
 
 func economy_hud(h: Control) -> void:
+	if show_build_menu():
+		draw_build_menu(h)
 	for i in 5:
 		var x := 204+i*168
 		var k: String = names.keys()[i]
@@ -352,7 +407,7 @@ func economy_hud(h: Control) -> void:
 	var cell := Vector2i((local_point(cursor)/S).floor())
 	var msg := "V sélectionne les villageois   •   Clic droit sur une ressource pour récolter"
 	if not selection.is_empty():
-		msg = "%d sélectionnés   •   Clic droit pour déplacer ou récolter   •   Échap désélectionne" % selection.size()
+		msg = "Sélection : %d   •   Clic droit pour déplacer ou récolter   •   Échap désélectionne" % selection.size()
 	if world.deposits.has(cell):
 		msg = names[world.deposits[cell]] + "    •    Sélectionne les villageois avec V puis fais un clic droit ici"
 	elif world.footprint.has(cell):
@@ -372,6 +427,12 @@ func economy_hud(h: Control) -> void:
 		h.draw_rect(area,Color(tint,0.35))
 		h.draw_rect(area,tint,false,3)
 		msg = world.rules[mode].name + "    •    Clic gauche sur une zone verte pour bâtir    •    Clic droit pour annuler"
+		var hint := "Placer la maison" if mode == "house" else "Placer la ferme"
+		if not world.valid(cell):
+			hint = "Choisis un terrain libre"
+		var tag := Vector2(clampf(cursor.x+16,4,size.x-222),clampf(cursor.y-46,4,size.y-44))
+		h.draw_rect(Rect2(tag,Vector2(218,36)),INK)
+		label(h,tag+Vector2(10,24),hint,tint,16)
 	if countdown > 0:
 		msg = notice
 	h.draw_rect(Rect2(18,size.y-129,932,39),INK)
