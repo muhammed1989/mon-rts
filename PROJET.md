@@ -6,12 +6,19 @@ Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur 
 
 La carte passe de 64 × 48 à 96 × 72 cases, soit 2,25 fois la surface initiale. La zone de départ conserve la halle, les quatre villageois et les douze soldats. La rivière compte six ponts. Les nouvelles régions abritent des ressources, des forêts et deux des trois camps.
 
+### Correctif M3 — Halle et caserne
+
+- Placer le pointeur dans les 14 derniers pixels d’un bord de la fenêtre active fait défiler la carte. La caméra s’arrête quand le curseur sort de la fenêtre ou que le panneau de recherche ou de pause est ouvert.
+- Une épée apparaît près de la souris au survol d’un ennemi. Les unités humaines tombées restent visibles huit secondes, sans occuper de case. Les tours et canons détruits disparaissent directement.
+- Les maisons et la halle commencent en bois et chaume, dans un style librement inspiré du haut Moyen Âge. Leur aspect évolue avec les âges.
+- Le passage à l’âge suivant demande une ferme et une caserne achevées, les ressources affichées et une file de recherche libre. Les bâtiments restent valables aux âges suivants. Les prérequis sont contrôlés par la simulation et par le panneau.
+
 ### Essai du jalon
 
 1. Fermer l’ancienne partie puis lancer **Jouer**. Appuyer sur T pour sélectionner les soldats bleus.
 2. Appuyer sur E pour voir la première tour rouge. Faire un clic droit sur la tour pour lancer l’assaut. Les défenseurs ripostent et les soldats engagent les adversaires proches. Un clic droit au sol donne un ordre de déplacement.
-3. Revenir avec H et ouvrir **Armée et recherches** avec B. Cliquer sur la carte de l’âge suivant ou sur une technologie pour la rechercher. Une seule recherche s’effectue à la fois.
-4. Cliquer sur une unité débloquée pour la former à la halle. Les files de soldats et de villageois partagent les places des maisons. Récolter les ressources nécessaires et agrandir le village.
+3. Appuyer sur V puis F et poser une ferme (80 bois, 20 pierres). Attendre la fin du chantier. Avec V puis C, construire une caserne (60 bois, 20 pierres). Cliquer sur la maison principale au drapeau bleu ou appuyer sur H. Le bouton gris devient vert quand les conditions sont remplies. Cliquer sur **Passer à l’âge 2** (90 nourriture, 40 bois). Attendre six secondes.
+4. Cliquer sur la caserne pour former des troupes à cet endroit. B ouvre par défaut la première caserne terminée. Les files de soldats et de villageois partagent les places des maisons. Récolter les ressources nécessaires et agrandir le village.
 5. Les quatre âges débloquent successivement les Veilleurs d’ambre, les Arcs des landes, les Courriers cuirassés et les Foudres de bronze. Ces dernières ont un bonus contre les tours. Acier trempé augmente les dégâts, Mailles rivetées réduit les dégâts reçus et Systèmes de visée augmente la portée des tirs.
 6. Appuyer à nouveau sur E pour passer à la prochaine tour encore debout. La destruction des trois tours valide l’objectif de l’exercice. La partie reste ouverte.
 

@@ -8,6 +8,8 @@ var figures := []
 var templates := {}
 var preview: Node3D
 var preview_kind := ""
+var preview_age := 0
+const CORPSE_SECONDS := 8
 var scene_world
 
 
@@ -80,14 +82,15 @@ func add_unit(u: Dictionary) -> void:
 
 
 func placement(view) -> void:
-	if view.mode != preview_kind:
+	if view.mode != preview_kind or preview_age != scene_world.age:
+		preview_age = scene_world.age
 		if preview:
 			preview.queue_free()
 			preview = null
 		preview_kind = view.mode
 		if not preview_kind.is_empty():
 			var ghost := Model.new()
-			ghost.building(preview_kind)
+			ghost.building(preview_kind,preview_age)
 			ghost.material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			ghost.material.albedo_color = Color(0.9,1.0,0.84,0.63)
 			for mesh in ghost.get_children():
@@ -106,22 +109,31 @@ func sync(view) -> void:
 		var site: Dictionary = scene_world.sites[cell]
 		var kind: String = "site" if site.left else site.kind
 		if buildings.has(cell):
-			if buildings[cell].kind == kind:
+			if buildings[cell].kind == kind and buildings[cell].age == scene_world.age:
 				continue
 			buildings[cell].model.queue_free()
 		var model := Model.new()
-		model.building(kind)
+		model.building(kind,scene_world.age)
 		model.position = Land.ground(Vector2(cell)+Vector2.ONE)
 		add_child(model)
-		buildings[cell] = {"kind":kind,"model":model}
+		buildings[cell] = {"kind":kind,"model":model,"age":scene_world.age}
 	for i in scene_world.units.size():
 		var u: Dictionary = scene_world.units[i]
 		var worker := u.has("worker")
 		if i >= figures.size():
 			add_unit(u)
 		var figure: Node3D = figures[i]
-		figure.visible = u.hp > 0
-		if not figure.visible:
+		if u.hp <= 0:
+			var elapsed: float = (scene_world.tick-u.fallen_at+view.accumulator)/scene_world.RATE
+			figure.visible = elapsed < CORPSE_SECONDS and not u.fixed and u.kind != "engine"
+			if figure.visible:
+				var fall := smoothstep(0.0,0.42,elapsed)
+				figure.position = Land.ground(Vector2(u.cell)+Vector2(0.5,0.5))
+				if scene_world.tile(u.cell) == scene_world.BRIDGE:
+					figure.position.y += 0.104
+				figure.rotation.z = (1 if i%2 else -1)*fall*PI/2
+				figure.position.y += 0.18*fall - smoothstep(CORPSE_SECONDS-1.0,CORPSE_SECONDS,elapsed)
+				figure.get_child(1).visible = false
 			continue
 		figure.position = Land.ground(view.shown(i)/Land.S)
 		if scene_world.tile(u.next) == scene_world.BRIDGE or scene_world.tile(u.cell) == scene_world.BRIDGE:

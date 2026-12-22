@@ -1,6 +1,40 @@
 {
-	"worker": {"name":"Villageois", "cost":{"food":40}, "ticks":100, "yield_per_second":4},
-	"house": {"name":"Maison", "cost":{"wood":60}, "ticks":160, "beds":5},
-	"farm": {"name":"Ferme", "cost":{"wood":80,"stone":20}, "ticks":240, "beds":0, "yield_per_second":3},
-	"hall": {"name":"Halle"}
+	"worker": {
+		"name": "Villageois",
+		"cost": {
+			"food": 40
+		},
+		"ticks": 100,
+		"yield_per_second": 4
+	},
+	"house": {
+		"name": "Maison",
+		"cost": {
+			"wood": 60
+		},
+		"ticks": 160,
+		"beds": 5
+	},
+	"farm": {
+		"name": "Ferme",
+		"cost": {
+			"wood": 80,
+			"stone": 20
+		},
+		"ticks": 240,
+		"beds": 0,
+		"yield_per_second": 3
+	},
+	"hall": {
+		"name": "Halle"
+	},
+	"barracks": {
+		"name": "Caserne",
+		"cost": {
+			"wood": 60,
+			"stone": 20
+		},
+		"ticks": 200,
+		"beds": 0
+	}
 }

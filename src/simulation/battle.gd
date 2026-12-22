@@ -10,6 +10,7 @@ var known := []
 var research := ""
 var study_left := 0
 var recruits := []
+var muster_points := []
 var training := 0
 var shots := []
 var camps := []
@@ -86,13 +87,40 @@ func conquered() -> int:
 	return count
 
 
-func request(key: String) -> bool:
+func finished(kind: String) -> Vector2i:
+	for p in sites:
+		if sites[p].kind == kind and sites[p].left == 0:
+			return p
+	return NONE
+
+
+func can_pay(key: String) -> bool:
+	for k in rules[key].cost:
+		if stock[k] < int(rules[key].cost[k]):
+			return false
+	return true
+
+
+func can_advance() -> bool:
+	return age < 4 and research == "" and finished("farm") != NONE and (
+		finished("barracks") != NONE and can_pay("age"+str(age+1)))
+
+
+func request(key: String, origin := NONE) -> bool:
 	if not key in CORPS and not key in TECH and key != "age"+str(age+1):
 		return false
 	if not rules.has(key) or age < int(rules[key].age):
 		message = "Âge requis non atteint"
 		return false
+	if key.begins_with("age") and not can_advance():
+		message = "Il faut une ferme, une caserne, les ressources et une recherche libre"
+		return false
 	if key in CORPS:
+		if origin == NONE:
+			origin = finished("barracks")
+		if not sites.has(origin) or sites[origin].kind != "barracks" or sites[origin].left > 0:
+			message = "Construis d’abord une caserne avec un villageois"
+			return false
 		if reserved_population() >= capacity:
 			message = "Construis une maison pour accueillir plus de troupes"
 			return false
@@ -101,6 +129,7 @@ func request(key: String) -> bool:
 		if recruits.is_empty():
 			training = int(rules[key].ticks)
 		recruits.append(key)
+		muster_points.append(origin)
 		message = "Formation • " + rules[key].name
 	else:
 		if research != "" or key in known:
@@ -130,9 +159,10 @@ func progress_queues() -> void:
 	for ring in range(1,6):
 		for y in range(-ring,ring+2):
 			for x in range(-ring,ring+2):
-				var cell := HALL + Vector2i(x,y)
+				var cell: Vector2i = muster_points[0] + Vector2i(x,y)
 				if free_ground(cell) and not occupied.has(cell) and not units.any(func(u): return u.hp and u.goal == cell):
 					create(cell,recruits.pop_front(),0)
+					muster_points.pop_front()
 					if not recruits.is_empty():
 						training = int(rules[recruits[0]].ticks)
 					return
@@ -179,6 +209,7 @@ func remove_unit(id: int) -> void:
 	occupied.erase(u.cell)
 	occupied.erase(u.next)
 	jobs.erase(id)
+	u.fallen_at = tick
 	u.hp = 0
 	u.next = u.cell
 	u.goal = u.cell
@@ -272,4 +303,4 @@ func advance() -> void:
 
 
 func fingerprint() -> String:
-	return var_to_bytes([super(),age,known,research,study_left,recruits,training,shots]).hex_encode().sha256_text()
+	return var_to_bytes([super(),age,known,research,study_left,recruits,muster_points,training,shots]).hex_encode().sha256_text()

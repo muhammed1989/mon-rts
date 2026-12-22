@@ -8,6 +8,20 @@ func _initialize() -> void:
 	if v.request("bow") or v.stock.gold != 40 or v.age != 1:
 		quit(1)
 		return
+	if v.request("age2") or v.request("guard"):
+		quit(8)
+		return
+	v.add_site(Vector2i(26,17),"farm",0)
+	v.add_site(Vector2i(24,19),"barracks",1)
+	if v.request("age2") or v.request("guard"):
+		quit(9)
+		return
+	v.sites[Vector2i(24,19)].left = 0
+	v.stock.wood = 39
+	if v.request("age2") or v.stock.food != 160:
+		quit(10)
+		return
+	v.stock.wood = 180
 	if not v.request("age2") or v.request("steel") or v.stock.food != 70:
 		quit(2)
 		return
