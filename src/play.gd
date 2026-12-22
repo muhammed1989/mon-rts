@@ -17,8 +17,9 @@ const CAMP_BUTTON := Rect2(173,71,141,28)
 const PANEL := Rect2(18,130,570,444)
 const Icons = preload("res://src/build_icons.gd")
 var icons := Icons.new()
-var palette_anchor := Vector2.ZERO
-var palette_worker := -1
+const BUILD_BUTTON := Rect2(513,71,112,28)
+var palette_open := false
+var hover_time := 0.0
 var menu := false
 var camp_index := -1
 var mode := ""
@@ -53,14 +54,17 @@ var pointer_inside := false
 
 
 func edge_direction(pos: Vector2) -> Vector2:
-	if not Rect2(Vector2.ZERO,size).has_point(pos) or over_ui(pos) or panning or help.visible:
+	if not Rect2(Vector2.ZERO,size).has_point(pos) or panning or help.visible:
 		return Vector2.ZERO
 	var edge := 44.0
+	if pos.y < 101 and pos.x >= edge and pos.x < size.x-edge and not mini_rect().has_point(pos):
+		return Vector2.UP
 	return Vector2(int(pos.x >= size.x-edge)-int(pos.x < edge),
 		int(pos.y >= size.y-edge)-int(pos.y < edge)).normalized()
 
 
 func open_building(cell: Vector2i) -> void:
+	palette_open = false
 	hall_open = cell == world.HALL
 	if not hall_open:
 		barracks = cell
@@ -257,8 +261,16 @@ func _process(delta: float) -> void:
 	var dir := Vector2.ZERO
 	dir.x = float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_A))
 	dir.y = float(Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_W))
-	if pointer_inside and get_window().has_focus() and dir == Vector2.ZERO:
+	var by_mouse := pointer_inside and get_window().has_focus() and dir == Vector2.ZERO
+	if by_mouse:
 		dir = edge_direction(cursor)
+	# Laisser le temps de cliquer sur un raccourci sans déplacer la vue.
+	if by_mouse and dir == Vector2.UP and over_ui(cursor):
+		hover_time += delta
+		if hover_time < 0.35:
+			dir = Vector2.ZERO
+	else:
+		hover_time = 0.0
 	center += dir.normalized()*delta*680/zoom
 	update_camera()
 	accumulator += delta * World.RATE
@@ -278,6 +290,7 @@ func _process(delta: float) -> void:
 
 
 func pick(a: Vector2, b: Vector2, additive: bool) -> void:
+	palette_open = false
 	if not additive:
 		selection.clear()
 	var box := Rect2(a,b-a).abs()
@@ -330,6 +343,8 @@ func _input(e: InputEvent) -> void:
 					menu = false
 				elif mode != "":
 					mode = ""
+				elif palette_open:
+					palette_open = false
 				elif selection.is_empty():
 					get_tree().quit()
 				else:
@@ -367,6 +382,9 @@ func _input(e: InputEvent) -> void:
 				update_camera()
 		MOUSE_BUTTON_LEFT:
 			if e.pressed:
+				if BUILD_BUTTON.has_point(cursor) and can_build():
+					palette_open = not palette_open
+					return
 				if HALL_BUTTON.has_point(cursor):
 					command(4)
 					return
@@ -394,6 +412,7 @@ func _input(e: InputEvent) -> void:
 							choose_building(i)
 							return
 					return
+				palette_open = false
 				if mode != "" and not on_map:
 					if world.build(selection,Vector2i((p/S).floor()),mode):
 						mode = ""
@@ -419,6 +438,7 @@ func _input(e: InputEvent) -> void:
 				mode = ""
 				countdown = 0
 			elif e.pressed and not selection.is_empty():
+				palette_open = false
 				var point := Vector2i((p/S).floor())
 				var enemy := enemy_at(p)
 				if on_map:
@@ -487,6 +507,10 @@ func draw_hud(h: Control) -> void:
 
 
 func show_build_menu() -> bool:
+	return palette_open and can_build()
+
+
+func can_build() -> bool:
 	return not menu and mode.is_empty() and not world.workers(selection).is_empty()
 
 
@@ -494,21 +518,16 @@ func build_panel() -> Rect2:
 	var crew := world.workers(selection)
 	if crew.is_empty():
 		return Rect2()
-	var id: int = crew[0]
-	var pos := field.position+shown(id)*zoom
+	var pos := field.position+shown(crew[0])*zoom
 	var dims := Vector2(188,98)
-	# Figer la palette sous le pointeur pour pouvoir cliquer pendant la marche.
-	if id != palette_worker or not Rect2(palette_anchor,dims).grow(6).has_point(cursor):
-		var origin := pos+Vector2(32,-62)
-		if pos.y >= 112+dims.y+54:
-			origin.y = pos.y-dims.y-54
-		if origin.x+dims.x > size.x-48:
-			origin.x = pos.x-dims.x-32
-		if origin.x+dims.x > mini_rect().position.x and origin.y < mini_rect().end.y:
-			origin.y = mini_rect().end.y+12
-		palette_anchor = origin.clamp(Vector2(48,112),size-dims-Vector2(48,48))
-		palette_worker = id
-	return Rect2(palette_anchor,dims)
+	var origin := pos+Vector2(32,-62)
+	if pos.y >= 112+dims.y+54:
+		origin.y = pos.y-dims.y-54
+	if origin.x+dims.x > size.x-48:
+		origin.x = pos.x-dims.x-32
+	if origin.x+dims.x > mini_rect().position.x and origin.y < mini_rect().end.y:
+		origin.y = mini_rect().end.y+12
+	return Rect2(origin.clamp(Vector2(48,138),size-dims-Vector2(48,48)),dims)
 
 
 func build_choice(index: int) -> Rect2:
@@ -561,6 +580,7 @@ func draw_build_menu(h: Control) -> void:
 
 
 func command(i: int) -> void:
+	palette_open = false
 	menu = false
 	mode = ""
 	countdown = 0
@@ -659,7 +679,8 @@ func hover_info(h: Control) -> void:
 func over_ui(pos: Vector2) -> bool:
 	return mini_rect().has_point(pos) or (menu and PANEL.has_point(pos/UI_SCALE)) or (
 		show_build_menu() and build_panel().has_point(pos)) or (
-		Rect2(48,36,836,32).has_point(pos)) or Rect2(48,71,458,32).has_point(pos)
+		Rect2(48,36,836,32).has_point(pos)) or Rect2(48,71,458,32).has_point(pos) or (
+		BUILD_BUTTON.has_point(pos) and can_build())
 
 
 func economy_hud(h: Control) -> void:
@@ -677,6 +698,9 @@ func economy_hud(h: Control) -> void:
 			if selection.has(i) and u.load > 0:
 				h.draw_rect(Rect2(pos+Vector2(11,-9),Vector2(24,18)),INK)
 				label(h,pos+Vector2(14,5),str(u.load),GOLD,12)
+	if can_build():
+		h.draw_rect(BUILD_BUTTON,Color("247457") if not palette_open else INK)
+		label(h,BUILD_BUTTON.position+Vector2(10,19),"×  Fermer" if palette_open else "+  Construire",IVORY,14)
 	if show_build_menu():
 		draw_build_menu(h)
 	for i in 5:

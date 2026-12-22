@@ -2,7 +2,7 @@ extends "res://src/simulation/village.gd"
 
 const CORPS := ["guard","bow","rider","engine"]
 const TECH := ["steel","mail","sights"]
-const CAMPS := [Vector2i(44,23),Vector2i(78,17),Vector2i(72,55)]
+const CAMPS := [Vector2i(60,30),Vector2i(78,17),Vector2i(72,55)]
 var army: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/unites.json"))
 var studies: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/technologies.json"))
 var known := []

@@ -29,6 +29,13 @@ func key(code: Key) -> void:
 	root.push_input(event, true)
 
 
+func open_palette() -> void:
+	var button: Vector2 = game.BUILD_BUTTON.get_center()
+	mouse(MOUSE_BUTTON_LEFT,button,true)
+	mouse(MOUSE_BUTTON_LEFT,button,false)
+	check(game.show_build_menu(),"Ouverture de la palette")
+
+
 func run() -> void:
 	game = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
 	root.add_child(game)
@@ -59,7 +66,8 @@ func run() -> void:
 	var worker: Vector2 = game.field.position + (game.shown(12)-Vector2(0,12))*game.zoom
 	mouse(MOUSE_BUTTON_LEFT,worker,true)
 	mouse(MOUSE_BUTTON_LEFT,worker,false)
-	check(game.selection == [12] and game.show_build_menu(),"Panneau villageois")
+	check(game.selection == [12] and not game.show_build_menu(),"Carte dégagée")
+	open_palette()
 	var locked: Vector2 = game.build_choice(4).get_center()
 	mouse(MOUSE_BUTTON_LEFT,locked,true)
 	mouse(MOUSE_BUTTON_LEFT,locked,false)
@@ -71,19 +79,26 @@ func run() -> void:
 	mouse(MOUSE_BUTTON_RIGHT,worker,true)
 	mouse(MOUSE_BUTTON_RIGHT,worker,false)
 	check(game.show_build_menu(),"Annulation du placement")
+	var behind: Vector2 = game.build_choice(0).get_center()
+	mouse(MOUSE_BUTTON_RIGHT,behind,true)
+	mouse(MOUSE_BUTTON_RIGHT,behind,false)
+	check(not game.show_build_menu() and game.selection == [12] and not game.targets.is_empty(),"Ordre à travers la palette")
 	key(KEY_V)
 	check(game.selection.size() == 4,"Sélection villageois")
 	game.zoom = 0.75
 	game.center = Vector2(23,23)*48
 	game.update_camera()
 	for task in [[13,26,"food"],[15,15,"wood"],[31,23,"stone"],[24,28,"gold"]]:
+		open_palette()
 		var aim: Vector2 = game.field.position + (Vector2(task[0],task[1])+Vector2(0.5,0.5))*48*game.zoom
 		var stock: int = game.world.stock[task[2]]
 		mouse(MOUSE_BUTTON_RIGHT,aim,true)
 		mouse(MOUSE_BUTTON_RIGHT,aim,false)
+		check(not game.show_build_menu(),"Fermeture sur ordre")
 		game._process(20.0)
 		print(task[2], " ",game.world.stock[task[2]]-stock)
 		check(game.world.stock[task[2]] > stock,"Récolte "+task[2])
+	open_palette()
 	var button: Vector2 = game.build_choice(0).get_center()
 	mouse(MOUSE_BUTTON_LEFT,button,true)
 	mouse(MOUSE_BUTTON_LEFT,button,false)
@@ -100,6 +115,8 @@ func run() -> void:
 	check(game.edge_direction(Vector2(2,340)) == Vector2.LEFT,"Bord gauche")
 	check(game.edge_direction(Vector2(game.size.x/2,game.size.y-1)) == Vector2.DOWN,"Bord bas")
 	check(game.edge_direction(Vector2(game.size.x-1,300)) == Vector2.RIGHT,"Bord droit")
+	check(game.edge_direction(game.HALL_BUTTON.get_center()) == Vector2.UP,"Défilement sur la halle")
+	check(game.edge_direction(game.CREW_BUTTON.get_center()) == Vector2.UP,"Défilement sur les raccourcis")
 	check(game.edge_direction(Vector2(640,1)) == Vector2.UP,"Bord haut")
 	check(game.edge_direction(game.size/2) == Vector2.ZERO,"Centre")
 	game.center = Vector2(25,23)*48
@@ -111,6 +128,7 @@ func run() -> void:
 	check(game.menu and game.hall_open and not game.world.can_advance(),"Halle bloquée")
 	for index in [1,2]:
 		key(KEY_V)
+		open_palette()
 		var choice: Vector2 = game.build_choice(index).get_center()
 		mouse(MOUSE_BUTTON_LEFT,choice,true)
 		mouse(MOUSE_BUTTON_LEFT,choice,false)
