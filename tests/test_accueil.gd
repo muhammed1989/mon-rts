@@ -18,7 +18,7 @@ func tap(key: Key) -> void:
 
 
 func run() -> void:
-	var scene := load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene
+	var scene := load("res://src/main.tscn") as PackedScene
 	if scene == null:
 		push_error("Scène de départ introuvable")
 		quit(1)

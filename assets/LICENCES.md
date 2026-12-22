@@ -5,3 +5,5 @@
 - L’illustration de l’accueil est originale. Le script `src/main.gd` la dessine avec des formes géométriques. Le texte utilise la police intégrée à Godot. Aucune image, police externe, musique ou piste audio n’a été importée.
 
 Pour toute nouvelle ressource externe, indiquer son chemin, son auteur, son origine, sa licence et les modifications effectuées.
+
+Les soldats, la carte, le décor et les éléments de commande de M1 sont des dessins originaux générés par les scripts du projet.

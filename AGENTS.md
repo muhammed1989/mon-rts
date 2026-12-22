@@ -2,7 +2,7 @@
 
 ## Organisation du projet
 
-Ouvrir `project.godot` avec Godot 4.8 standard. La scène de démarrage est `src/main.tscn`. Son script `src/main.gd` gère uniquement la présentation. Placer les règles dans `src/simulation/`, les échanges entre joueurs dans `src/network/`, les définitions JSON dans `data/` et les ressources graphiques et sonores dans `assets/`. Conserver les tests dans `tests/`.
+Ouvrir `project.godot` avec Godot 4.8 standard. La scène de démarrage est `src/play.tscn`. Son script `src/play.gd` gère uniquement la présentation. Placer les règles dans `src/simulation/`, les échanges entre joueurs dans `src/network/`, les définitions JSON dans `data/` et les ressources graphiques et sonores dans `assets/`. Conserver les tests dans `tests/`.
 
 ## Lancement et contrôles
 
@@ -11,6 +11,8 @@ Depuis la racine, avec l’exécutable Godot accessible sous le nom `godot` :
 - `godot --editor --path .` ouvre le projet.
 - `godot --path .` lance le jeu.
 - `godot --headless --path . --script res://tests/test_accueil.gd` vérifie l’accueil, les crédits, le retour et la fermeture.
+- `godot --headless --path . --script res://tests/test_world.gd` compare deux simulations et contrôle les déplacements.
+- `godot --headless --path . --script res://tests/test_play.gd` vérifie les interactions sur la carte.
 
 Aucun modèle d’export n’est requis pour ces commandes. Le raccourci local `Jouer` dépend du chemin du moteur sur le PC du producteur.
 

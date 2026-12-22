@@ -12,7 +12,7 @@ func _ready() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_pressed() or event.is_echo():
+	if not is_visible_in_tree() or not event.is_pressed() or event.is_echo():
 		return
 	if event.is_action_pressed("ui_cancel"):
 		get_tree().quit()
@@ -96,7 +96,7 @@ func _draw() -> void:
 				bird, bird + Vector2(side * 7, -6), bird + Vector2(side * 16, -7)
 			]), INK, 2.5, true)
 	_hill(571, 23, 0.2, INK)
-	_line("M 0    /    É C R A N   D E   L A N C E M E N T", 114, 16, GOLD)
+	_line("M 1    /    P A U S E", 114, 16, GOLD)
 	if credits:
 		_line("Crédits", 235, 62, PAPER)
 		_line("Moteur Godot 4  ·  Licence MIT", 308, 25, PAPER)
@@ -108,4 +108,4 @@ func _draw() -> void:
 		_box(90, 361, 100, 3, GOLD)
 		_line("Stratégie en temps réel", 411, 26, PAPER)
 	_line("ENTRÉE    " + ("Retour" if credits else "Crédits"), 657, 20, GOLD)
-	_line("ÉCHAP    Quitter", 691, 18, PAPER)
+	_line("F1    Reprendre la marche", 691, 18, PAPER)

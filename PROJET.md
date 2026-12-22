@@ -2,25 +2,36 @@
 
 Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur PC Windows.
 
-## M0 — Socle technique
+## M1 — Le gué d’Ambre
+
+Le raccourci **Jouer** ouvre directement la carte. Fermer d’abord toute ancienne fenêtre du jeu. L’exercice comprend douze soldats, des bosquets, des rochers et une rivière traversée par quatre ponts. Aucune économie ni attaque à ce stade.
+
+1. Cliquer sur un soldat ou tracer un rectangle avec le bouton gauche. Maj permet de modifier la sélection et T sélectionne les douze soldats.
+2. Cliquer avec le bouton droit sur un pré. Les cercles indiquent les places visées. Essayer de passer sur l’autre rive en cliquant à droite du pont. Les alliés peuvent faire un pas de côté pour libérer un passage.
+3. Déplacer la vue avec les flèches, ZQSD ou le bouton central maintenu. La molette zoome vers le curseur. Espace recentre sur le premier soldat sélectionné ou le premier du groupe.
+4. Sur la mini-carte, le clic gauche déplace la vue et le clic droit donne un ordre.
+5. F1 met en pause et affiche le titre. Entrée y affiche les crédits. F1 reprend la marche. Sur la carte, Échap désélectionne puis quitte si la sélection est vide.
+
+### Fonctionnement et validation
+
+La scène `src/play.tscn` affiche le terrain de `src/land.gd` mis en cache et interpole les positions des unités. Le script `src/simulation/world.gd` gère une grille de 64 × 48, un générateur entier de graine initiale 1777, 20 pas par seconde et 1 024 subdivisions par case. La recherche en largeur traite quatre directions dans un ordre fixe. Chaque marcheur réserve ses cases de départ et d’arrivée. La simulation ne dépend ni de la caméra ni du moteur physique.
+
+Tests Godot de la sélection, du zoom, de la pause et du déplacement. Deux mondes reçoivent les mêmes ordres avec contrôle des empreintes et des collisions. Les essais portent sur douze unités. Les embouteillages de grands groupes restent à évaluer, ainsi que l’objectif de 60 images par seconde avec 200 unités. Aucun test réseau au M1.
+
+Prochaine étape après validation : M2, économie et production.
+
+## M0 — Historique
 
 Godot 4.8 stable standard, GDScript et rendu 2D Compatibility. Le moteur fonctionne déjà sur le Bureau du producteur. Aucun téléchargement, compte ni achat nécessaire. Git 2.56.1 suit les fichiers du projet.
 
-L’accueil dessine une forteresse et son paysage par code. Le jeu ne contient encore aucune partie jouable. La fenêtre de référence mesure 1280 × 720 et conserve les proportions de l’illustration.
-
-## Lancement sous Windows
-
-1. Ouvrir `C:\Jeux\MonRTS`.
-2. Double-cliquer sur **Jouer**.
-3. Appuyer sur **Entrée** pour voir les crédits, puis à nouveau pour revenir.
-4. Appuyer sur **Échap** pour fermer la fenêtre.
+L’accueil dessine une forteresse et son paysage par code. Au M0, seul cet accueil était accessible. La fenêtre de référence mesure 1280 × 720 et conserve les proportions de l’illustration.
 
 Si le raccourci local devient invalide, ouvrir Godot 4.8, choisir **Importer**, sélectionner `project.godot`, puis ouvrir le projet et appuyer sur **F5**. Le raccourci est propre à ce PC et reste hors du dépôt.
 
 ## Architecture retenue
 
 - `src/main.tscn` et `src/main.gd` contiennent la scène d’accueil et les commandes de présentation.
-- `src/simulation/` recevra un état indépendant de l’affichage. Décision initiale pour M1 : 20 pas par seconde, 1 024 subdivisions entières par case, générateur à graine explicite, identifiants stables et départage déterministe des chemins équivalents.
+- `src/simulation/` contient un état indépendant de l’affichage. Décision initiale pour M1 : 20 pas par seconde, 1 024 subdivisions entières par case, générateur à graine explicite, identifiants stables et départage déterministe des chemins équivalents.
 - `src/network/` recevra le mode lockstep pour 2 à 4 joueurs. Chaque pair avancera sur les mêmes commandes triées par pas, joueur et numéro de séquence. Les empreintes périodiques de l’état permettront de détecter les divergences.
 - `data/` contiendra les définitions JSON modifiables. Au M4, un fichier par civilisation définira les bonus et les trois exclusivités. Le chargement devra découvrir ces fichiers sans liste codée en dur.
 - `assets/` regroupera les créations visuelles et sonores accompagnées de leurs licences.
@@ -34,9 +45,9 @@ Objectif futur à mesurer sur une configuration documentée : 60 images par seco
 
 ## Suite convenue
 
-1. M1 après validation de M0. Carte, caméra, sélection, déplacements, recherche de chemin et évitement dans la simulation déterministe.
+1. M1 réalisé. Carte, caméra, sélection, déplacements, recherche de chemin et évitement dans la simulation déterministe.
 2. M2. Village, récolte de nourriture, bois, pierre et or, construction et production.
 3. M3. Combat, quatre familles militaires, quatre âges et technologies.
 4. M4. Ottomans et Français jouables à partir des données.
 
-Le cahier des charges s’interrompt à M5. Restent à planifier les Habsbourg d’Espagne, les Germains du Saint-Empire et les Chinois, la minimap, le brouillard, les groupes, les victoires par destruction ou merveille, l’IA à trois difficultés, l’escarmouche, le multijoueur, les sauvegardes, le son et les tests de charge.
+Le cahier des charges s’interrompt à M5. Restent à planifier les Habsbourg d’Espagne, les Germains du Saint-Empire et les Chinois, le brouillard, les groupes, les victoires par destruction ou merveille, l’IA à trois difficultés, l’escarmouche, le multijoueur, les sauvegardes, le son et les tests de charge.
