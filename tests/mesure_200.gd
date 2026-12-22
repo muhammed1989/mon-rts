@@ -9,6 +9,11 @@ func run() -> void:
 	var game = load("res://src/play.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
+	var choose := InputEventKey.new()
+	choose.keycode = KEY_1
+	choose.pressed = true
+	root.push_input(choose,true)
+	await process_frame
 	var v = game.world
 	game.zoom = 0.66
 	game.center = Vector2(21,24)*48

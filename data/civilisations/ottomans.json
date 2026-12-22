@@ -1,0 +1,52 @@
+{
+	"name": "Turcs ottomans",
+	"color": "17a496",
+	"bonus": {
+		"gold": 40,
+		"wood": 20
+	},
+	"unit": {
+		"name": "Arc du Bosphore",
+		"family": "Archer",
+		"model": "bow",
+		"age": 2,
+		"cost": {
+			"wood": 40,
+			"gold": 30
+		},
+		"ticks": 90,
+		"hp": 80,
+		"damage": 16,
+		"reach": 7,
+		"delay": 20,
+		"stride": 256
+	},
+	"building": {
+		"name": "Caravansérail",
+		"model": "dome",
+		"age": 1,
+		"cost": {
+			"wood": 75,
+			"stone": 25
+		},
+		"ticks": 180,
+		"beds": 3,
+		"accepts": [
+			"wood",
+			"stone",
+			"gold"
+		],
+		"effect": "Bois et minerais • +3 places"
+	},
+	"tech": {
+		"name": "Cordes de soie",
+		"age": 2,
+		"cost": {
+			"gold": 45,
+			"wood": 30
+		},
+		"ticks": 100,
+		"reach": 1,
+		"effect": "+1 portée pour tous les tirs"
+	}
+}

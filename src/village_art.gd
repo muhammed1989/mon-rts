@@ -52,7 +52,28 @@ func timber_house(kind: String, age: int) -> void:
 func building(kind: String, age := 1) -> void:
 	at(Vector3.ZERO,-0.26)
 	box(Vector3(0,0.012,0),Vector3(1.86,0.036,2.1),Color("b69055"))
-	if kind == "sawmill":
+	if kind == "dome":
+		var jade := Color("158478")
+		box(Vector3(0,0.5,0),Vector3(1.7,1,1.66),PLASTER)
+		box(Vector3(0,1.04,0),Vector3(1.84,0.12,1.8),jade)
+		part("ball",Vector3(0,1.08,0),Vector3(1.58,1.55,1.58),jade)
+		part("cone",Vector3(0,1.97,0),Vector3(0.16,0.45,0.16),SUN)
+		for s in [-1,1]:
+			for z in [-0.75,0.75]:
+				part("drum",Vector3(0.74*s,0.61,z),Vector3(0.35,1.22,0.35),PLASTER)
+				part("cone",Vector3(0.74*s,1.41,z),Vector3(0.42,0.47,0.42),jade)
+		box(Vector3(0,0.32,0.84),Vector3(0.61,0.64,0.06),TIMBER)
+		part("ball",Vector3(0,0.62,0.84),Vector3(0.61,0.6,0.07),TIMBER)
+	elif kind == "gable":
+		box(Vector3(0,0.56,0),Vector3(1.64,1.08,1.7),PLASTER)
+		box(Vector3(0,1.19,0),Vector3(1.05,0.63,1.69),TIMBER)
+		for s in [-1,1]:
+			box(Vector3(s*0.49,1.38,0),Vector3(1.37,0.15,1.97),Color("325690"),Vector3(0,0,-s*0.74))
+			box(Vector3(s*0.22,0.42,0.88),Vector3(0.42,0.81,0.06),TIMBER)
+			box(Vector3(s*0.65,0.2,0.88),Vector3(0.36,0.41,0.27),SUN)
+			box(Vector3(s*0.76,0.55,0.86),Vector3(0.1,1.05,0.1),TIMBER)
+		box(Vector3(0,1.23,0.87),Vector3(0.32,0.3,0.1),SUN)
+	elif kind == "sawmill":
 		for s in [-1,1]:
 			for z in [-0.62,0.62]:
 				box(Vector3(s*0.68,0.59,z),Vector3(0.13,1.19,0.13),TIMBER)
@@ -166,9 +187,9 @@ func building(kind: String, age := 1) -> void:
 	bake()
 
 
-func body(kind: String, enemy: bool) -> void:
+func body(kind: String, enemy: bool, accent := BLUE, elite := false) -> void:
 	var worker := kind == "worker"
-	var heraldry := Color("d22226") if enemy else BLUE
+	var heraldry := Color("d22226") if enemy else accent
 	if kind == "tower":
 		part("coat",Vector3(0,0.82,0),Vector3(1.48,1.64,1.48),Color("ab9380"))
 		part("drum",Vector3(0,1.56,0),Vector3(1.39,0.26,1.39),TIMBER)
@@ -219,7 +240,10 @@ func body(kind: String, enemy: bool) -> void:
 		part("drum",Vector3(0,0.89,0),Vector3(0.42,0.045,0.42),TIMBER)
 		box(Vector3(0,0.48,-0.18),Vector3(0.32,0.36,0.21),Color("89401b"))
 	else:
-		part("ball",Vector3(0,0.855,0),Vector3(0.48,0.36,0.48),Color("bacfdd"))
+		if elite:
+			box(Vector3(0,0.46,-0.23),Vector3(0.47,0.55,0.06),accent,Vector3(0.24,0,0))
+			part("cone",Vector3(0,1.18,0),Vector3(0.23,0.42,0.22),SUN)
+		part("ball",Vector3(0,0.855,0),Vector3(0.48,0.36,0.48),SUN if elite else Color("bacfdd"))
 		part("drum",Vector3(0,0.81,0),Vector3(0.54,0.064,0.54),IRON)
 		part("ball",Vector3(0,1.065,-0.07),Vector3(0.11,0.16,0.34),heraldry)
 		for i in (0 if kind == "bow" else 3):

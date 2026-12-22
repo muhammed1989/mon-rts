@@ -1,7 +1,7 @@
 extends "res://src/simulation/village.gd"
 
-const CORPS := ["guard","bow","rider","engine"]
-const TECH := ["steel","mail","sights"]
+const CORPS := ["guard","bow","rider","engine","champion"]
+const TECH := ["steel","mail","sights","tradition"]
 const CAMPS := [Vector2i(60,30),Vector2i(78,17),Vector2i(72,55)]
 var army: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/unites.json"))
 var studies: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/technologies.json"))
@@ -15,8 +15,18 @@ var shots := []
 var camps := []
 
 
-func _init(map_seed := 1777) -> void:
+var nation: Dictionary
+
+
+func _init(map_seed := 1777, civilization := {}) -> void:
 	super(map_seed)
+	nation = civilization.duplicate(true)
+	if not nation.is_empty():
+		for k in nation.bonus:
+			stock[k] += int(nation.bonus[k])
+		army.champion = nation.unit
+		studies.tradition = nation.tech
+		rules.landmark = nation.building
 	rules.merge(army)
 	rules.merge(studies)
 	for i in units.size():
@@ -35,6 +45,7 @@ func _init(map_seed := 1777) -> void:
 func equip(u: Dictionary, kind: String, team: int) -> void:
 	var spec: Dictionary = army[kind]
 	u.kind = kind
+	u.model = spec.get("model",kind)
 	u.team = team
 	u.hp = int(spec.hp)
 	u.stride = int(spec.get("stride",STRIDE))
@@ -180,22 +191,36 @@ func assault(ids: Array,enemy: int) -> Array:
 	return slots
 
 
+func tradition(model: String, stat: String) -> int:
+	if "tradition" not in known or studies.tradition.get("target",model) != model:
+		return 0
+	return int(studies.tradition.get(stat,0))
+
+
+func attack(kind: String) -> int:
+	var spec: Dictionary = army[kind]
+	var extra := int(studies.steel.damage) if "steel" in known else 0
+	return int(spec.damage)+extra+tradition(spec.get("model",kind),"damage")
+
+
 func reach(u: Dictionary) -> int:
 	var r := int(army[u.kind].reach)
-	if u.team == 0 and r > 1 and "sights" in known:
-		r += int(studies.sights.reach)
+	if u.team == 0 and r > 1:
+		r += tradition(u.model,"reach")
+		if "sights" in known:
+			r += int(studies.sights.reach)
 	return r
 
 
 func damage(u: Dictionary,v: Dictionary) -> int:
 	var spec: Dictionary = army[u.kind]
-	var power := int(spec.damage)
-	if u.team == 0 and "steel" in known:
-		power += int(studies.steel.damage)
+	var power := attack(u.kind) if u.team == 0 else int(spec.damage)
 	if v.fixed:
 		power *= int(spec.get("vs_tower",1))
-	if v.team == 0 and "mail" in known:
-		power -= int(studies.mail.armor)
+	if v.team == 0:
+		power -= tradition(v.model,"armor")
+		if "mail" in known:
+			power -= int(studies.mail.armor)
 	return maxi(1,power)
 
 
@@ -298,4 +323,4 @@ func advance() -> void:
 
 
 func fingerprint() -> String:
-	return var_to_bytes([super(),age,known,research,study_left,recruits,muster_points,training,shots]).hex_encode().sha256_text()
+	return var_to_bytes([super(),nation,age,known,research,study_left,recruits,muster_points,training,shots]).hex_encode().sha256_text()

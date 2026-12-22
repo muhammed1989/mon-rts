@@ -40,6 +40,8 @@ func run() -> void:
 	game = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
 	root.add_child(game)
 	await process_frame
+	key(KEY_1)
+	await process_frame
 	var p: Vector2 = game.field.position + game.shown(0)
 	mouse(MOUSE_BUTTON_LEFT,p,true)
 	mouse(MOUSE_BUTTON_LEFT,p,false)

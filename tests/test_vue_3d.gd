@@ -11,6 +11,11 @@ func run() -> void:
 	var game = load("res://src/play.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
+	var choose := InputEventKey.new()
+	choose.keycode = KEY_1
+	choose.pressed = true
+	root.push_input(choose,true)
+	await process_frame
 	var camera: Camera3D = game.stage.camera
 	var start: String = game.world.fingerprint()
 	for zoom in [0.55,1.0,1.65,2.1]:

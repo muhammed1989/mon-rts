@@ -1,0 +1,51 @@
+{
+	"name": "Français",
+	"color": "437ade",
+	"bonus": {
+		"food": 50,
+		"stone": 20
+	},
+	"unit": {
+		"name": "Éperon du Val",
+		"family": "Cavalerie",
+		"model": "rider",
+		"age": 2,
+		"cost": {
+			"food": 65,
+			"gold": 35
+		},
+		"ticks": 110,
+		"hp": 155,
+		"damage": 22,
+		"reach": 1,
+		"delay": 18,
+		"stride": 512
+	},
+	"building": {
+		"name": "Grange seigneuriale",
+		"model": "gable",
+		"age": 1,
+		"cost": {
+			"wood": 75,
+			"stone": 25
+		},
+		"ticks": 180,
+		"beds": 6,
+		"accepts": [
+			"food"
+		],
+		"effect": "Nourriture • +6 places"
+	},
+	"tech": {
+		"name": "Lances de frêne",
+		"age": 2,
+		"cost": {
+			"gold": 35,
+			"wood": 40
+		},
+		"ticks": 100,
+		"damage": 5,
+		"effect": "+5 dégâts pour la cavalerie",
+		"target": "rider"
+	}
+}

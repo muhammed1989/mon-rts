@@ -61,19 +61,19 @@ func add_unit(u: Dictionary) -> void:
 	var key: String = u.kind+str(u.team)
 	if not templates.has(key):
 		var body := Model.new()
-		body.body(u.kind,u.team == 1)
+		body.body(u.model,u.team == 1,Color.from_string(scene_world.nation.color,Color.BLUE),u.kind == "champion")
 		var tool := Model.new()
-		tool.tool(u.kind)
+		tool.tool(u.model)
 		templates[key] = [body,tool]
 	var figure := Node3D.new()
 	add_child(figure)
 	for model in templates[key]:
 		figure.add_child(model.duplicate())
-	for index in (4 if u.kind == "rider" else 2):
+	for index in (4 if u.model == "rider" else 2):
 		var s := -1 if index%2 == 0 else 1
 		var foot: Node3D = templates.leg[0].duplicate()
 		foot.position = Vector3(0.103*s,0.27,0)
-		if u.kind == "rider":
+		if u.model == "rider":
 			foot.position = Vector3(s*0.154,0.47,-0.29 if index < 2 else 0.29)
 			foot.scale.y = 1.75
 		foot.visible = u.kind not in ["engine","tower"]
@@ -90,7 +90,7 @@ func placement(view) -> void:
 		preview_kind = view.mode
 		if not preview_kind.is_empty():
 			var ghost := Model.new()
-			ghost.building(preview_kind,preview_age)
+			ghost.building(scene_world.nation.building.model if preview_kind == "landmark" else preview_kind,preview_age)
 			ghost.material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			ghost.material.albedo_color = Color(0.9,1.0,0.84,0.63)
 			for mesh in ghost.get_children():
@@ -114,7 +114,7 @@ func sync(view) -> void:
 				continue
 			buildings[cell].model.queue_free()
 		var model := Model.new()
-		model.building(kind,scene_world.age)
+		model.building(scene_world.nation.building.model if kind == "landmark" else kind,scene_world.age)
 		model.position = Land.ground(Vector2(cell)+Vector2.ONE)
 		add_child(model)
 		buildings[cell] = {"kind":kind,"model":model,"age":scene_world.age}
@@ -154,7 +154,7 @@ func sync(view) -> void:
 		var item := figure.get_child(1)
 		item.position = Vector3(0.257,0.465+absf(step)*0.042,0.137)
 		item.rotation.x = 0.85+sin(clock*0.43)*0.99 if worker and scene_world.working(i) else 0.13
-		if u.kind == "rider":
+		if u.model == "rider":
 			item.position.y += 0.48
 			figure.get_child(4).rotation.x = -0.62*step
 			figure.get_child(5).rotation.x = 0.62*step

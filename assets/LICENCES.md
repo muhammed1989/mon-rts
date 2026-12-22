@@ -17,3 +17,5 @@ M3 ajoute les variantes militaires, la tour, le cheval, l’arc, le canon et les
 La halle à beffroi, le moulin et les pictogrammes de récolte sont dessinés par le code du jeu, sans ressource externe.
 
 La scierie, le dépôt minier et le manoir sont créés par le jeu. Les miniatures de construction sont des vues des modèles 3D générées localement par Godot, sans image externe.
+
+M4 réutilise le paysage original du jeu. Les écussons, les variantes des troupes, la grange et le caravansérail sont générés par les scripts du projet sans asset externe.

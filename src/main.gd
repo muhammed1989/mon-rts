@@ -55,7 +55,7 @@ func _line(value: String, y: float, pixels: int, color: Color) -> void:
 		HORIZONTAL_ALIGNMENT_LEFT, -1, pixels, color)
 
 
-func _draw() -> void:
+func landscape() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), INK)
 	var scale_factor := minf(size.x / 1280.0, size.y / 720.0)
 	draw_set_transform((size - Vector2(1280, 720) * scale_factor) / 2,
@@ -96,7 +96,11 @@ func _draw() -> void:
 				bird, bird + Vector2(side * 7, -6), bird + Vector2(side * 16, -7)
 			]), INK, 2.5, true)
 	_hill(571, 23, 0.2, INK)
-	_line("M 3    /    P A U S E", 114, 16, GOLD)
+
+
+func _draw() -> void:
+	landscape()
+	_line("M 4    /    P A U S E", 114, 16, GOLD)
 	if credits:
 		_line("Crédits", 235, 62, PAPER)
 		_line("Moteur Godot 4  ·  Licence MIT", 308, 25, PAPER)

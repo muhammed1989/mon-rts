@@ -2,6 +2,30 @@
 
 Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur PC Windows.
 
+## M4 — Choisir une civilisation
+
+1. Ouvrir **Jouer** et cliquer sur la carte des Français ou des Turcs ottomans. Les touches 1 et 2 sélectionnent les cartes visibles. Relancer le jeu pour changer de peuple.
+2. Sélectionner un villageois et cliquer sur **+ Construire**. La dernière miniature est le bâtiment exclusif, disponible dès l’âge I pour 75 bois et 25 pierres. Prévoir du bois supplémentaire pour la ferme, la caserne et l’âge II.
+3. À l’âge II, ouvrir la caserne avec B pour former l’unité spéciale, puis H pour la recherche exclusive. Les deux options sont en turquoise. Les unités spéciales ont un casque doré.
+
+| Civilisation | Bonus initiaux | Bâtiment | Unité | Technologie |
+| --- | --- | --- | --- | --- |
+| Français | +50 nourriture, +20 pierre | Grange seigneuriale, dépôt de nourriture et 6 places | Éperon du Val, cavalerie | Lances de frêne, +5 dégâts à toute la cavalerie |
+| Turcs ottomans | +40 or, +20 bois | Caravansérail, dépôt de bois, pierre et or et 3 places | Arc du Bosphore, archer | Cordes de soie, +1 de portée à tous les tirs alliés |
+
+### Vérification M4
+
+Les 11 scénarios Godot passent. Sur ce PC avec une RTX 2070 SUPER en 1280 × 720, la mesure de cinq secondes après deux secondes de chauffe donne 68,2 images/s en moyenne et 16,421 ms au 95e centile. Elle utilise 200 alliés dont 184 en marche sur des trajets d’une case. Une bataille complète reste à mesurer.
+
+### Ajouter une civilisation
+
+Dupliquer un fichier dans `data/civilisations/`, lui donner un nom de fichier distinct en minuscules et modifier ses valeurs. Relancer le jeu. Le catalogue de `src/simulation/civilisations.gd` trie les fichiers JSON par nom. Le sélecteur de `src/choice.gd` propose deux cartes par page. Les flèches et la molette changent de page.
+
+- `color` définit la couleur des troupes. `bonus` augmente les stocks initiaux. Les ressources possibles sont `wood`, `gold`, `food`, `stone`.
+- `unit`, `building` et `tech` ont un nom, un âge, un coût et une durée entière en pas de 1/20 s. Pour l’unité, choisir le modèle `guard`, `bow` ou `rider`. Pour le bâtiment, choisir `gable` ou `dome`, le nombre de places `beds` et les dépôts `accepts`.
+- La recherche modifie `damage`, `reach` pour les tirs ou `armor`. Le champ facultatif `target` limite le bonus à un modèle, y compris `engine`. Adapter le texte `effect` aux effets configurés. Des modèles ou mécaniques entièrement nouveaux demandent du code.
+- La simulation intègre la définition choisie à son empreinte. `tests/test_civilisations.gd` compare deux parties par peuple et vérifie la sélection, la construction, les dépôts, les améliorations et la formation. Les camps ennemis restent ceux de M3.
+
 ## M3 — Les trois tours
 
 La carte passe de 64 × 48 à 96 × 72 cases, soit 2,25 fois la surface initiale. La zone de départ conserve la halle, les quatre villageois et les douze soldats. La rivière compte six ponts. Les nouvelles régions abritent des ressources, des forêts et deux des trois camps.
@@ -57,7 +81,7 @@ La carte passe de 64 × 48 à 96 × 72 cases, soit 2,25 fois la surface initiale
 
 Lancer `godot --path . --script res://tests/mesure_200.gd` avec le rendu graphique. Essai local sous Windows, Godot 4.8 Compatibility, RTX 2070 SUPER, 1280 × 720. Sur cinq secondes après deux secondes de chauffe, 200 unités alliées dont 184 en allers-retours sur une case ont donné 63,2 images/s en moyenne et un 95e centile de 17,6 ms par image. Cette mesure courte n’établit pas 60 images/s constantes en bataille ou sur un autre PC.
 
-Prochaine étape après validation du producteur — M4, civilisations ottomane et française pilotées par données.
+
 
 ## Historique M2 — Vue 3D du village
 
@@ -128,7 +152,7 @@ Si le raccourci local devient invalide, ouvrir Godot 4.8, choisir **Importer**, 
 - `src/main.tscn` et `src/main.gd` contiennent la scène d’accueil et les commandes de présentation.
 - `src/simulation/` contient un état indépendant de l’affichage. Décision initiale pour M1 : 20 pas par seconde, 1 024 subdivisions entières par case, générateur à graine explicite, identifiants stables et départage déterministe des chemins équivalents.
 - `src/network/` recevra le mode lockstep pour 2 à 4 joueurs. Chaque pair avancera sur les mêmes commandes triées par pas, joueur et numéro de séquence. Les empreintes périodiques de l’état permettront de détecter les divergences.
-- `data/` contiendra les définitions JSON modifiables. Au M4, un fichier par civilisation définira les bonus et les trois exclusivités. Le chargement devra découvrir ces fichiers sans liste codée en dur.
+- `data/` contient les définitions JSON modifiables et un fichier par civilisation dans `data/civilisations/`.
 - `assets/` regroupera les créations visuelles et sonores accompagnées de leurs licences.
 - `tests/` contient les tests exécutables par Godot.
 
@@ -143,6 +167,6 @@ Objectif futur à mesurer sur une configuration documentée : 60 images par seco
 1. M1 réalisé. Carte, caméra, sélection, déplacements, recherche de chemin et évitement dans la simulation déterministe.
 2. M2. Village, récolte de nourriture, bois, pierre et or, construction et production.
 3. M3 réalisé. Combat, quatre familles militaires, quatre âges et technologies.
-4. M4. Ottomans et Français jouables à partir des données.
+4. M4 réalisé. Ottomans et Français jouables à partir des données. En attente de validation avant M5.
 
 Le cahier des charges s’interrompt à M5. Restent à planifier les Habsbourg d’Espagne, les Germains du Saint-Empire et les Chinois, le brouillard, les groupes, les victoires par destruction ou merveille, l’IA à trois difficultés, l’escarmouche, le multijoueur, les sauvegardes, le son et les tests de charge.

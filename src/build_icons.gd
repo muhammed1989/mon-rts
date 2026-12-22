@@ -1,7 +1,7 @@
 extends Node
 
 const Art = preload("res://src/village_art.gd")
-const KEYS := ["house","farm","barracks","mill","sawmill","quarry","manor"]
+const KEYS := ["house","farm","barracks","mill","sawmill","quarry","manor","landmark"]
 const EFFECTS := ["+5 places","Cultiver la nourriture","Former des soldats",
 	"Dépôt de nourriture","Dépôt de bois","Dépôt de pierre et d’or","+12 places"]
 var images := {}
@@ -23,7 +23,7 @@ func refresh(world) -> void:
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		add_child(vp)
 		var model := Art.new()
-		model.building(key,world.age)
+		model.building(world.nation.building.model if key == "landmark" else key,world.age)
 		if int(world.rules[key].get("age",1)) > world.age:
 			model.material.vertex_color_use_as_albedo = false
 			model.material.albedo_color = Color("888888")
