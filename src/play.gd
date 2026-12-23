@@ -10,6 +10,8 @@ const Battle = preload("res://src/simulation/battle.gd")
 const Stage = preload("res://src/stage.gd")
 var world: Battle
 var stage: Stage
+var options_open := false
+const SETTINGS := "user://graphismes.cfg"
 var sound := preload("res://src/game_audio.gd").new()
 const UI_SCALE := 0.81
 const ARMY_BUTTON := Rect2(48,71,122,28)
@@ -216,6 +218,9 @@ func start_game(nation: Dictionary) -> void:
 	icons.refresh(world)
 	add_child(stage)
 	stage.setup(world)
+	var config := ConfigFile.new()
+	if config.load(SETTINGS) == OK:
+		stage.set_quality(int(config.get_value("video","quality",1)))
 	add_child(field)
 	field.add_child(actors)
 	actors.draw.connect(draw_units)
@@ -286,7 +291,7 @@ func _process(delta: float) -> void:
 	dir.x = float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_A))
 	dir.y = float(Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_W))
 	# Relire la position locale à chaque image, même au-dessus du HUD immobile.
-	if get_window().has_focus() and dir == Vector2.ZERO:
+	if not options_open and get_window().has_focus() and dir == Vector2.ZERO:
 		var actual := get_local_mouse_position()
 		if RESOURCE_BAR.has_point(actual):
 			dir = Vector2.UP
@@ -386,7 +391,61 @@ func focus_idle() -> void:
 	update_camera()
 
 
+func options_box() -> Rect2:
+	return Rect2(size.x-201,168,148,28)
+
+
+func option_row(i: int) -> Rect2:
+	return Rect2(size.x-346,206+48*i,293,44)
+
+
+func video_input(e: InputEvent) -> bool:
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_F4 or (options_open and e.keycode == KEY_ESCAPE):
+			options_open = not options_open
+			dragging = false
+			panning = false
+			return true
+	if e is InputEventMouseButton and e.pressed:
+		if options_box().has_point(e.position) and e.button_index == MOUSE_BUTTON_LEFT:
+			options_open = not options_open
+			dragging = false
+			panning = false
+			return true
+		if options_open:
+			if e.button_index == MOUSE_BUTTON_LEFT:
+				for i in 3:
+					if option_row(i).has_point(e.position):
+						stage.set_quality(i)
+						var config := ConfigFile.new()
+						config.set_value("video","quality",i)
+						if config.save(SETTINGS) != OK:
+							say("Réglage temporaire • sauvegarde impossible")
+						return true
+			options_open = false
+			return true
+	return options_open
+
+
+func draw_options(h: Control) -> void:
+	var button := options_box()
+	h.draw_rect(button,INK)
+	label(h,button.position+Vector2(12,19),"F4   Options vidéo" if not options_open else "F4   Fermer",GOLD,13)
+	if options_open:
+		h.draw_rect(Rect2(option_row(0).position-Vector2(5,5),Vector2(303,150)),INK)
+		for i in 3:
+			var r := option_row(i)
+			var active := stage.light.quality == i
+			h.draw_rect(r,Color("28625c") if active else Color("203941"))
+			if active:
+				h.draw_rect(r,GOLD,false,1)
+			label(h,r.position+Vector2(10,27),stage.light.LEVELS[i],GOLD,15)
+			label(h,r.position+Vector2(84,27),["Priorité à la fluidité","Ombres de contact et halo","Reflets et lumière indirecte"][i],IVORY,13)
+
+
 func _input(e: InputEvent) -> void:
+	if not help.visible and video_input(e):
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		inspected = Vector2i(-1,-1)
 		if e.keycode == KEY_F1 or (help.visible and e.keycode == KEY_ESCAPE):
@@ -613,6 +672,7 @@ func draw_hud(h: Control) -> void:
 	economy_hud(h)
 	draw_orders(h)
 	draw_sword(h)
+	draw_options(h)
 
 
 func show_build_menu() -> bool:
@@ -868,6 +928,8 @@ func hover_info(h: Control) -> void:
 
 
 func over_ui(pos: Vector2) -> bool:
+	if options_open or options_box().has_point(pos):
+		return true
 	if IDLE_BUTTON.has_point(pos) and not idle_ids.is_empty():
 		return true
 	return mini_rect().has_point(pos) or (menu and PANEL.has_point(pos/UI_SCALE)) or (

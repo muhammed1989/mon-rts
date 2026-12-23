@@ -4,6 +4,11 @@ const World = preload("res://src/simulation/world.gd")
 const S := 48
 const PITCH := 0.75
 const DEPTH := 1.0 / sin(PITCH)
+var river := MeshInstance3D.new()
+var bed := MeshInstance3D.new()
+var meadow := ShaderMaterial.new()
+var water := ShaderMaterial.new()
+var grass_tiles := {}
 var deposit_parts := {}
 var rng := RandomNumberGenerator.new()
 var noise := FastNoiseLite.new()
@@ -96,7 +101,14 @@ func turf(st: SurfaceTool,x: int,y: int) -> void:
 		st.add_vertex(ground(Vector2(tile)))
 
 
+func set_materials(legacy: bool) -> void:
+	river.material_override = material if legacy else water
+	bed.material_override = material if legacy else meadow
+
+
 func terrain(world: World) -> void:
+	var stream := SurfaceTool.new()
+	stream.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_color(Color.WHITE)
@@ -111,7 +123,7 @@ func terrain(world: World) -> void:
 		for j in 4:
 			var z := (y+j*0.25)*DEPTH
 			var next := lerpf(float(x),float(bank(world,y+1)),maxf(0,(j-1)/4.0))+rand(-0.08,0.08)
-			strip(st,last,next,z,DEPTH/4,3.0,0.012,0,Color("287f98").lightened(rand(0,0.045)))
+			strip(stream,last,next,z,DEPTH/4,3.0,0.012,0,Color("287f98").lightened(rand(0,0.045)))
 			for s in [0,1]:
 				var edge: float = s*3
 				var direction: float = 1-2*s
@@ -135,6 +147,11 @@ func terrain(world: World) -> void:
 			var kind := world.tile(cell)
 			if kind in [World.WATER,World.BRIDGE]:
 				continue
+			var zone := Vector2i(x/10,y/10)
+			if not grass_tiles.has(zone):
+				grass_tiles[zone] = {}
+			var resources := batches
+			batches = grass_tiles[zone]
 			for i in 4:
 				var pos := p+Vector3(rand(0.06,0.94),0.002,rand(0.08,1.35))
 				at(pos,rand(-0.6,0.6))
@@ -143,6 +160,7 @@ func terrain(world: World) -> void:
 					for k in 3:
 						part("cone",Vector3(k*0.044,0.05,0),Vector3(0.048,rand(0.08,0.19),0.054),
 							Color("628832") if k else Color("e9cf75"),Vector3(0,0,k*0.38))
+			batches = resources
 			if world.deposits.has(cell):
 				var starts := {}
 				for k in shapes:
@@ -158,7 +176,12 @@ func terrain(world: World) -> void:
 					for index in range(starts[k],batches.get(k,[]).size()):
 						parts.append([k,index])
 				deposit_parts[cell] = parts
-	var bed := MeshInstance3D.new()
+	water.shader = preload("res://src/river.gdshader")
+	river.mesh = stream.commit()
+	river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(river)
+	meadow.shader = preload("res://src/meadow.gdshader")
+	bed.gi_mode = GeometryInstance3D.GI_MODE_STATIC
 	bed.mesh = st.commit()
 	bed.material_override = material
 	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -171,6 +194,18 @@ func setup(world: World) -> void:
 	noise.frequency = 0.13
 	terrain(world)
 	bake()
+	# Les brins et taches d’herbe ne projettent pas d’ombres. Des lots locaux
+	# permettent au moteur de rejeter les zones hors du champ de la caméra.
+	var resources := meshes
+	var start := get_child_count()
+	meshes = {}
+	for zone in grass_tiles.values():
+		batches = zone
+		bake()
+	for i in range(start,get_child_count()):
+		get_child(i).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	meshes = resources
+	grass_tiles.clear()
 
 
 func refresh_deposits(world: World) -> void:

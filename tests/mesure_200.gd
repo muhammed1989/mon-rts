@@ -15,6 +15,12 @@ func run() -> void:
 	root.push_input(choose,true)
 	await process_frame
 	var v = game.world
+	# -- 0, -- 1 ou -- 2 pour comparer sans modifier les préférences.
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		game.stage.set_quality(int(args[0]))
+	game.set_process_input(false)
+	game.pointer_inside = false
 	game.zoom = 0.66
 	game.center = Vector2(21,24)*48
 	game.update_camera()
@@ -33,7 +39,7 @@ func run() -> void:
 			var id: int = v.units.size()
 			v.create(p,corps[id%4],0)
 			starts[id] = p
-	print("Population : ",v.population(), " ; marcheurs : ",starts.size())
+	print("Profil ",game.stage.light.LEVELS[game.stage.light.quality]," • population ",v.population(), " • marcheurs ",starts.size())
 	if v.population() < 200:
 		quit(1)
 		return
@@ -41,6 +47,8 @@ func run() -> void:
 	var samples := PackedInt64Array()
 	var last := start
 	while last-start < 7000000:
+		game.center = Vector2(21,24)*48
+		game.update_camera()
 		for id in starts:
 			var u: Dictionary = v.units[id]
 			if u.next == u.cell:
@@ -60,4 +68,4 @@ func run() -> void:
 	samples.sort()
 	print("Résolution ",root.size," ; FPS moyens ",snappedf(1000000.0*samples.size()/elapsed,0.1),
 		" ; 95e centile (ms) ",samples[int(samples.size()*0.95)]/1000.0)
-	quit(0)
+	game.sound.finish()

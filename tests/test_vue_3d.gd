@@ -18,10 +18,28 @@ func run() -> void:
 	await process_frame
 	var camera: Camera3D = game.stage.camera
 	var start: String = game.world.fingerprint()
+	for level in [0,1,2,1]:
+		game.stage.set_quality(level)
+		game.stage.sync(game)
+		var sky: Environment = game.stage.light.environment
+		if sky.sdfgi_enabled != (level == 2) or sky.ssao_enabled != (level >= 1) or sky.tonemap_mode != Environment.TONE_MAPPER_AGX:
+			push_error("Profil graphique incorrect")
+			quit(5)
+			return
+		if game.world.fingerprint() != start or game.stage.groups.guard0.multimesh.visible_instance_count != 12:
+			push_error("État ou effectif modifié par le rendu")
+			quit(6)
+			return
 	for zoom in [0.55,1.0,1.65,2.1]:
 		game.zoom = zoom
 		game.center = Vector2(26.25,24.5)*Land.S
 		game.update_camera()
+		game.stage.sync(game)
+		var batch = game.stage.groups.guard0
+		if (batch.multimesh.mesh == batch.distant) != (zoom < 0.78):
+			push_error("Niveau de détail incorrect")
+			quit(7)
+			return
 		for coord in [Vector2(23.5,23.5),Vector2(25,26),Vector2(28.1,25)]:
 			var screen := camera.unproject_position(Land.ground(coord))
 			var back: Vector2 = game.local_point(screen)/Land.S

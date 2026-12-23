@@ -11,36 +11,23 @@ var preview: Node3D
 var preview_kind := ""
 var preview_age := 0
 const CORPSE_SECONDS := 8
+const Batch = preload("res://src/unit_batch.gd")
+var light := preload("res://src/daylight.gd").new()
+var groups := {}
 var scene_world
 
 
 func setup(world) -> void:
 	scene_world = world
-	var sky := Environment.new()
-	sky.background_mode = Environment.BG_COLOR
-	sky.background_color = Color("243c40")
-	sky.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	sky.ambient_light_color = Color("c4d6ef")
-	sky.ambient_light_energy = 0.51
-	get_viewport().msaa_3d = Viewport.MSAA_4X
+	add_child(light)
 	camera.far = 114
-	camera.environment = sky
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.rotation.x = -Land.PITCH
 	add_child(camera)
 	camera.current = true
-	var sun := DirectionalLight3D.new()
-	sun.rotation = Vector3(-0.79,-0.99,0)
-	sun.light_color = Color("fff0d4")
-	sun.light_energy = 0.55
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 120
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.shadow_normal_bias = 1.6
-	sun.shadow_bias = 0.16
-	add_child(sun)
 	add_child(land)
 	land.setup(world)
+	set_quality(1)
 	var leg := Model.new()
 	leg.boot()
 	templates["leg"] = [leg]
@@ -57,6 +44,24 @@ func focus(center: Vector2, height: float, zoom: float) -> void:
 	camera.position = Land.ground(center/Land.S)+camera.basis.z*55
 
 
+func set_quality(level: int) -> void:
+	light.configure(level)
+	land.set_materials(light.legacy)
+
+
+func pivot_for(figure: Node3D, key: String, model) -> Node3D:
+	var pivot := Node3D.new()
+	figure.add_child(pivot)
+	if not model.meshes.is_empty():
+		if not groups.has(key):
+			var batch := Batch.new()
+			batch.setup(model)
+			add_child(batch)
+			groups[key] = batch
+		groups[key].pivots.append(pivot)
+	return pivot
+
+
 func add_unit(u: Dictionary) -> void:
 	var key: String = u.kind+str(u.team)
 	if not templates.has(key):
@@ -67,17 +72,17 @@ func add_unit(u: Dictionary) -> void:
 		templates[key] = [body,tool]
 	var figure := Node3D.new()
 	add_child(figure)
-	for model in templates[key]:
-		figure.add_child(model.duplicate())
+	pivot_for(figure,key,templates[key][0])
+	pivot_for(figure,key+"_tool",templates[key][1])
 	for index in (4 if u.model == "rider" else 2):
 		var s := -1 if index%2 == 0 else 1
-		var foot: Node3D = templates.leg[0].duplicate()
+		var foot := pivot_for(figure,"boots",templates.leg[0])
 		foot.position = Vector3(0.103*s,0.27,0)
 		if u.model == "rider":
 			foot.position = Vector3(s*0.154,0.47,-0.29 if index < 2 else 0.29)
 			foot.scale.y = 1.75
 		foot.visible = u.kind not in ["engine","tower"]
-		figure.add_child(foot)
+
 	figures.append(figure)
 
 
@@ -116,6 +121,15 @@ func sync(view) -> void:
 		var model := Model.new()
 		model.building(scene_world.nation.building.model if kind == "landmark" else kind,scene_world.age)
 		model.position = Land.ground(Vector2(cell)+Vector2.ONE)
+		for part in model.get_children():
+			part.gi_mode = GeometryInstance3D.GI_MODE_STATIC
+		if kind in ["hall","barracks","house","manor"]:
+			var occlusion := OccluderInstance3D.new()
+			var box := BoxOccluder3D.new()
+			box.size = Vector3(0.94,0.54,0.94)
+			occlusion.occluder = box
+			occlusion.position.y = 0.28
+			model.add_child(occlusion)
 		add_child(model)
 		buildings[cell] = {"kind":kind,"model":model,"age":scene_world.age}
 	for i in scene_world.units.size():
@@ -165,3 +179,11 @@ func sync(view) -> void:
 			item.rotation.x += firing*1.1
 		figure.get_child(2).rotation.x = 0.64*step
 		figure.get_child(3).rotation.x = -0.64*step
+	# Marge pour les ombres et les armes en bord d’écran.
+	var span: Vector2 = get_viewport().get_visible_rect().size/(Land.S*view.zoom)
+	var mid := Land.ground(view.center/Land.S)
+	span.y *= Land.DEPTH
+	var area := Rect2(Vector2(mid.x,mid.z)-span/2,span).grow(5)
+	var coarse: bool = not light.legacy and view.zoom < [1.01,0.78,0.62][light.quality]
+	for batch in groups.values():
+		batch.update_instances(coarse,area)

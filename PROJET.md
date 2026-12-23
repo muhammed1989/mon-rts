@@ -2,6 +2,30 @@
 
 Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur PC Windows.
 
+## M4 — Étape visuelle 1, Forward+
+
+1. Double-cliquer sur **Jouer**, choisir une civilisation, puis ouvrir **Options vidéo** sous la minicarte ou appuyer sur **F4**. Le choix reste enregistré dans `user://graphismes.cfg`. Le jeu continue pendant le réglage.
+2. Double-cliquer sur **Comparer le rendu** dans le dossier du jeu. Le raccourci est local au PC. Autre lancement après import dans Godot 4.8 avec `godot --path . res://tests/comparaison.tscn`.
+3. **Espace** alterne entre une capture OpenGL du commit `2ba21ba` et le rendu Forward+ en direct. **Tab** change de cadrage. **1**, **2**, **3** changent la qualité sans modifier la préférence du jeu. **Échap** ferme la comparaison. Les deux images de référence sont des captures originales du projet.
+
+### Rendu et performances
+
+- `src/daylight.gd` règle le WorldEnvironment, le soleil, les ombres en cascades, AgX et le ciel procédural. Une brume de profondeur préserve la lisibilité de la vue orthographique et limite le coût GPU. Les shaders de prairie et de rivière sont originaux.
+- Bas privilégie la fluidité. Moyen, par défaut, ajoute SSAO, halo et MSAA 2×. Élevé ajoute MSAA 4×, quatre cascades, reflets SSR sur l’eau et SDFGI avec occlusion, cellules de 0,16 et biais adaptés. Les sols secs restent mats.
+- `src/unit_batch.gd` rassemble corps, outils et jambes dans des MultiMesh par modèle et camp. Le zoom commande le niveau de détail. Les bâtiments opaques masquent les objets cachés et le terrain est découpé en lots d’herbes. Aucun changement dans `src/simulation/`.
+
+Essai Windows, Godot 4.8 Vulkan, RTX 2070 SUPER, 1280 × 720, 200 unités alliées dont 184 en mouvement. Cinq secondes mesurées après deux secondes de chauffe. Relancer avec `godot --path . --script res://tests/mesure_200.gd -- 1` (0 Bas, 1 Moyen, 2 Élevé).
+
+| Profil | Images/s moyennes | Temps par image au 95e centile |
+| --- | ---: | ---: |
+| Bas | 126,5 | 10,01 ms |
+| Moyen | 121,4 | 10,09 ms |
+| Élevé | 113,1 | 11,00 ms |
+
+Ces mesures courtes ne garantissent pas 60 images/s en bataille, à une résolution supérieure ou sur un autre PC. Les 11 scénarios passent, dont `tests/test_vue_3d.gd` qui contrôle projection, profils, niveaux de détail et empreinte de la simulation. La comparaison et la sauvegarde des options ont aussi été vérifiées en mode graphique.
+
+En attente de validation avant l’étape 2. Les modèles existants restent en place. Les nouvelles notifications turques de Sancak_2_TR.zip restent à intégrer séparément.
+
 ## M4 — Choisir une civilisation
 
 ### Correctif M4 — Riposte aux tirs et fiches des unités
