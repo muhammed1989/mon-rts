@@ -26,10 +26,19 @@ func tree() -> void:
 	var h := rand(1.18,2.04)
 	var green := Color("185746").lerp(Color("638e43"),rand(0,0.86))
 	part("drum",Vector3(0,0.29,0),Vector3(0.19,0.6,0.19),Color("714932"))
-	for j in 3:
-		var w := (1.21-j*0.23)*h/2
-		part("cone",Vector3(0,h*(0.39+j*0.19),0),Vector3(w,h*0.53,w),
-			green.lightened(j*0.09),Vector3(0,j*0.41,0))
+	# Silhouettes irrégulières sans tirage supplémentaire dans la génération du décor.
+	for j in 4:
+		var w := (1.18-j*0.22)*h/2
+		var y := h*(0.37+j*0.155)
+		part("cone",Vector3(0,y,0),Vector3(w,h*0.48,w),
+			green.lightened(j*0.063),Vector3(0,j*0.41,0))
+		for i in 5:
+			var a := i*TAU/5+j*1.52+h
+			var b := Vector3(sin(a),0,cos(a))
+			var r := w*(0.29+0.07*sin(8*a))
+			var tint := green.lightened(0.055*j+0.045*sin(a*7))
+			part("cone",b*r+Vector3.UP*(y-h*0.07),Vector3(w*0.44,h*0.31,w*0.51),
+				tint,Vector3(-0.74,a,0))
 
 
 func stone(gold: bool) -> void:
@@ -155,7 +164,8 @@ func terrain(world: World) -> void:
 			for i in 4:
 				var pos := p+Vector3(rand(0.06,0.94),0.002,rand(0.08,1.35))
 				at(pos,rand(-0.6,0.6))
-				part("drum",Vector3.ZERO,Vector3(rand(0.12,0.52),0.003,rand(0.09,0.28)),c.lightened(rand(0.01,0.07)))
+				var pebble := Vector3(rand(0.04,0.17),0.007,rand(0.03,0.12))
+				part("drum",Vector3.ZERO,pebble,c.lightened(rand(0.02,0.17)))
 				if i == 0:
 					for k in 3:
 						part("cone",Vector3(k*0.044,0.05,0),Vector3(0.048,rand(0.08,0.19),0.054),
@@ -181,6 +191,8 @@ func terrain(world: World) -> void:
 	river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(river)
 	meadow.shader = preload("res://src/meadow.gdshader")
+	var hall := ground(Vector2(world.HALL)+Vector2.ONE)
+	meadow.set_shader_parameter("hall",Vector2(hall.x,hall.z))
 	bed.gi_mode = GeometryInstance3D.GI_MODE_STATIC
 	bed.mesh = st.commit()
 	bed.material_override = material

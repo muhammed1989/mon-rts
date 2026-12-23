@@ -100,7 +100,7 @@ func town_house() -> void:
 
 
 func building(kind: String, age := 1) -> void:
-	at(Vector3.ZERO,-0.26)
+	at(Vector3.ZERO,-0.48 if kind in ["hall","barracks","house","manor"] else -0.26)
 	box(Vector3(0,0.012,0),Vector3(1.86,0.036,2.1),Color("b69055"))
 	if kind == "house" and age == 1:
 		thatched_hut()
@@ -187,6 +187,11 @@ func building(kind: String, age := 1) -> void:
 		# Grande salle à soubassement de pierre, galerie et beffroi en bois.
 		var roof := Color("75452a") if age == 1 else Color("285e84")
 		box(Vector3(0,0.22,0),Vector3(1.9,0.44,1.74),Color("968474"))
+		for row in 3:
+			for j in 6:
+				var stone := Color("958777").lightened(0.055*((j*5+row)%4))
+				box(Vector3(0.95,0.10+row*0.14,j*0.28-0.70),Vector3(0.06,0.128,0.266),stone)
+				box(Vector3(j*0.311-0.78,0.10+row*0.14,0.87),Vector3(0.30,0.128,0.06),stone)
 		box(Vector3(0,0.88,0),Vector3(1.68,1.02,1.43),Color("eac28a"))
 		for i in 5:
 			box(Vector3(-0.83+0.415*i,0.86,0.81),Vector3(0.105,1.12,0.11),TIMBER)
@@ -195,10 +200,27 @@ func building(kind: String, age := 1) -> void:
 			box(Vector3(s*0.6,0.98,0.74),Vector3(0.26,0.45,0.1),BLUE)
 			box(Vector3(s*0.6,0.99,0.8),Vector3(0.14,0.14,0.05),SUN,Vector3(0,0,PI/4))
 		box(Vector3(0,0.67,0.77),Vector3(0.56,0.94,0.12),TIMBER)
+		for j in 4:
+			box(Vector3(0.88,0.86,j*0.45-0.675),Vector3(0.11,0.98,0.075),TIMBER)
+		for j in 3:
+			box(Vector3(0.91,0.87,j*0.45-0.45),Vector3(0.05,0.43,0.28),IRON)
+			box(Vector3(0.94,0.87,j*0.45-0.45),Vector3(0.03,0.38,0.075),SUN)
+		for y in [0.47,1.26]:
+			box(Vector3(0,y,0),Vector3(1.89,0.09,1.73),TIMBER)
+		for j in 5:
+			box(Vector3(j*0.1-0.2,0.71,0.84),Vector3(0.085,0.73,0.04),Color("945632"))
+		for y in [0.50,0.94]:
+			box(Vector3(0,y,0.88),Vector3(0.52,0.045,0.05),IRON)
 		for j in 3:
 			box(Vector3(0,0.08+0.1*j,1.04-0.09*j),Vector3(0.84,0.14,0.23),Color("ccb495"))
 			part("roof",Vector3(0,1.65+j*0.135,0),Vector3(2.28-j*0.5,0.85-j*0.18,2.14-j*0.48),roof.lightened(j*0.08))
 		box(Vector3(0,2.12,0),Vector3(0.72,0.76,0.72),TIMBER)
+		for j in 4:
+			var w := 2.26-j*0.39
+			box(Vector3(0,1.23+j*0.15,0),Vector3(w,0.062,w*0.94),roof.darkened(0.28))
+		box(Vector3(0,2.42,0),Vector3(0.86,0.075,0.86),Color("d89b41"))
+		for j in [-1,1]:
+			box(Vector3(0.37,2.22,j*0.16),Vector3(0.05,0.28,0.14),SUN)
 		for s in [-1,1]:
 			box(Vector3(s*0.16,2.26,0.37),Vector3(0.14,0.31,0.05),SUN)
 		part("roof",Vector3(0,2.79,0),Vector3(1.09,0.74,1.09),roof)

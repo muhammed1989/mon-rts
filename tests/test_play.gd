@@ -30,7 +30,7 @@ func key(code: Key) -> void:
 
 
 func open_palette() -> void:
-	var button: Vector2 = game.BUILD_BUTTON.get_center()
+	var button: Vector2 = game.build_button().get_center()
 	mouse(MOUSE_BUTTON_LEFT,button,true)
 	mouse(MOUSE_BUTTON_LEFT,button,false)
 	check(game.show_build_menu(),"Ouverture de la palette")
@@ -143,12 +143,26 @@ func run() -> void:
 	check(game.edge_direction(Vector2(2,340)) == Vector2.LEFT,"Bord gauche")
 	check(game.edge_direction(Vector2(game.size.x/2,game.size.y-1)) == Vector2.DOWN,"Bord bas")
 	check(game.edge_direction(Vector2(game.size.x-1,300)) == Vector2.RIGHT,"Bord droit")
-	check(game.edge_direction(game.HALL_BUTTON.get_center()) == Vector2.UP,"Défilement sur la halle")
-	check(game.edge_direction(game.CREW_BUTTON.get_center()) == Vector2.UP,"Défilement sur les raccourcis")
+	check(game.dock().encloses(game.mini_rect()) and game.mini_rect().end.y > game.size.y-30,"Minicarte en bas à gauche")
+	check(game.age_box().get_center().x == game.size.x/2,"Âge centré")
+	for i in 6:
+		check(game.edge_direction(game.shortcut(i).get_center()) == Vector2.ZERO,"Caméra stable sur les icônes")
 	check(game.edge_direction(Vector2(640,1)) == Vector2.UP,"Bord haut")
-	for x in [220,348,476,604,732]:
-		check(game.edge_direction(Vector2(x,51)) == Vector2.UP,"Survol compteur "+str(x))
+	for x in [32,110,188,266,344]:
+		check(game.edge_direction(Vector2(x,28)) == Vector2.UP,"Survol compteur "+str(x))
 	check(game.edge_direction(game.size/2) == Vector2.ZERO,"Centre")
+	var minimap_point: Vector2 = game.mini_rect().get_center()
+	mouse(MOUSE_BUTTON_LEFT,minimap_point,true)
+	mouse(MOUSE_BUTTON_LEFT,minimap_point,false)
+	check(game.center.distance_to(game.map_size()/2) < 1.0,"Recentrage depuis la minicarte")
+	mouse(MOUSE_BUTTON_LEFT,game.age_box().get_center(),true)
+	mouse(MOUSE_BUTTON_LEFT,game.age_box().get_center(),false)
+	check(game.menu and game.hall_open,"Clic sur le médaillon d’âge")
+	key(KEY_ESCAPE)
+	for slot in [2,3]:
+		mouse(MOUSE_BUTTON_LEFT,game.shortcut(slot).get_center(),true)
+		mouse(MOUSE_BUTTON_LEFT,game.shortcut(slot).get_center(),false)
+		check(game.selection.size() == (5 if slot == 2 else 12),"Sélection par raccourci de minicarte")
 	game.center = Vector2(25,23)*48
 	game.zoom = 0.85
 	game.update_camera()
@@ -228,8 +242,8 @@ func run() -> void:
 	check(game.selection == [13],"Priorité au dernier villageois libre")
 	check(game.selection.size() == 1 and game.selection[0] in game.world.idle_workers(),"Villageois sans tâche")
 	var chosen: int = game.selection[0]
-	mouse(MOUSE_BUTTON_LEFT,game.IDLE_BUTTON.get_center(),true)
-	mouse(MOUSE_BUTTON_LEFT,game.IDLE_BUTTON.get_center(),false)
+	mouse(MOUSE_BUTTON_LEFT,game.shortcut(5).get_center(),true)
+	mouse(MOUSE_BUTTON_LEFT,game.shortcut(5).get_center(),false)
 	check(game.selection[0] != chosen,"Passage au villageois suivant")
 	print("Fin du test de commandes")
 	quit(1 if failed else 0)

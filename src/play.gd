@@ -14,17 +14,11 @@ var options_open := false
 const SETTINGS := "user://graphismes.cfg"
 var sound := preload("res://src/game_audio.gd").new()
 const UI_SCALE := 0.81
-const ARMY_BUTTON := Rect2(48,71,122,28)
-const HALL_BUTTON := Rect2(48,36,107,30)
-const CREW_BUTTON := Rect2(317,71,103,28)
-const TROOP_BUTTON := Rect2(423,71,86,28)
-const CAMP_BUTTON := Rect2(173,71,141,28)
+const Trim = preload("res://src/ornaments.gd")
 const PANEL := Rect2(18,130,480,304)
 const Icons = preload("res://src/build_icons.gd")
 var icons: Icons
-const BUILD_BUTTON := Rect2(513,71,112,28)
-const IDLE_BUTTON := Rect2(629,71,165,28)
-const RESOURCE_BAR := Rect2(158,36,637,30)
+const RESOURCE_BAR := Rect2(12,8,424,42)
 var idle_ids := []
 var last_idle := -1
 var idle_alert := 0.0
@@ -42,7 +36,6 @@ var mode := ""
 var notice := ""
 var countdown := 0.0
 const names := {"food":"Nourriture","wood":"Bois","stone":"Pierre","gold":"Or","pop":"Population"}
-const colors := [Color("ff8360"),Color("87cc84"),Color("b8bcc1"),GOLD,IVORY]
 var center := Vector2(25,24)*S
 var zoom := 1.0
 var selection := []
@@ -73,9 +66,11 @@ func edge_direction(pos: Vector2) -> Vector2:
 	if not Rect2(Vector2.ZERO,size).has_point(pos) or panning or help.visible:
 		return Vector2.ZERO
 	var edge := 44.0
+	if dock().grow(4).has_point(pos) or options_box().has_point(pos):
+		return Vector2.ZERO
 	if RESOURCE_BAR.has_point(pos):
 		return Vector2.UP
-	if pos.y < 101 and pos.x >= edge and pos.x < size.x-edge and not mini_rect().has_point(pos):
+	if pos.y < 55 and pos.x >= edge and pos.x < size.x-edge and not mini_rect().has_point(pos):
 		return Vector2.UP
 	return Vector2(int(pos.x >= size.x-edge)-int(pos.x < edge),
 		int(pos.y >= size.y-edge)-int(pos.y < edge)).normalized()
@@ -280,8 +275,81 @@ func shown(i: int) -> Vector2:
 		accumulator)*S/World.SIDE
 
 
+func dock() -> Rect2:
+	return Rect2(12,size.y-157,274,145)
+
+
 func mini_rect() -> Rect2:
-	return Rect2(size.x-201,46,148,111)
+	return Rect2(dock().position+Vector2(9,9),Vector2(168,126))
+
+
+func shortcut(index: int) -> Rect2:
+	return Rect2(dock().position+Vector2(182+42*(index%2),10+42*(index/2)),Vector2(40,40))
+
+
+func age_box() -> Rect2:
+	return Rect2(roundf(size.x*0.5)-122,8,244,42)
+
+
+func draw_counters(h: Control) -> void:
+	Trim.frame(h,RESOURCE_BAR)
+	var tip := ""
+	for i in 5:
+		var k: String = names.keys()[i]
+		var p := RESOURCE_BAR.position+Vector2(7+i*78,21)
+		var amount := str(world.stock.get(k,0)) if i < 4 else "%d/%d" % [world.population(),world.capacity]
+		if i:
+			h.draw_line(p-Vector2(1,12),p+Vector2(-1,12),Trim.STEEL,1)
+		Trim.resource(h,p+Vector2(15,0),k)
+		var px := 14
+		while ThemeDB.fallback_font.get_string_size(amount,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x > (66 if i==4 else 45) and px > 10:
+			px -= 1
+		label(h,p+Vector2(31,5),amount,IVORY,px)
+		if Rect2(p-Vector2(0,20),Vector2(98 if i==4 else 78,40)).has_point(cursor):
+			tip = names[k]+"   "+amount
+	var r := age_box()
+	Trim.frame(h,r)
+	var medallion := r.position+Vector2(21,21)
+	Trim.badge(h,medallion,22,Color("713a23"))
+	var roman: String = ["I","II","III","IV"][world.age-1]
+	var width := ThemeDB.fallback_font.get_string_size(roman,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+	label(h,medallion+Vector2(-width/2,6),roman,IVORY,18)
+	var title: String = world.studies["age"+str(world.age)].name.to_upper()
+	h.draw_string(ThemeDB.fallback_font,r.position+Vector2(43,26),title,HORIZONTAL_ALIGNMENT_CENTER,193,14,Trim.LIGHT)
+	if world.research.begins_with("age"):
+		progress_bar(h,Rect2(r.position+Vector2(42,1),Vector2(196,43)),world.study_left,int(world.rules[world.research].ticks))
+	if r.has_point(cursor):
+		tip = "Âge %d   •   Ouvrir la halle [H]" % world.age
+	if not tip.is_empty():
+		var p := Vector2(maxf(10,cursor.x-65),55)
+		h.draw_rect(Rect2(p,Vector2(ThemeDB.fallback_font.get_string_size(tip,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+20,26)),INK)
+		label(h,p+Vector2(10,18),tip,GOLD,14)
+
+
+func draw_shortcuts(h: Control) -> void:
+	var descriptions := ["Halle","Caserne","Villageois","Armée","Tours détruites   %d/3" % world.conquered(),"Sans tâche   %d" % idle_ids.size()]
+	for i in 6:
+		var r := shortcut(i)
+		var hot := r.has_point(cursor)
+		var bg := Color("365361") if hot else Color("203342")
+		if i == 5 and not idle_ids.is_empty():
+			bg = Color("98381e").lerp(Color("d57929"),0.5+0.5*sin(world.tick*0.22))
+		h.draw_rect(r,bg)
+		h.draw_rect(r,Trim.LIGHT if hot else Trim.BRASS,false,1)
+		if i < 5:
+			icons.paint(h,["hall","barracks","worker","guard","tower"][i],r.grow(-1))
+		else:
+			label(h,r.position+Vector2(8,24),"! "+str(idle_ids.size()),IVORY,14)
+		h.draw_rect(Rect2(r.position+Vector2(1,25),Vector2(13,14)),Trim.SLATE)
+		label(h,r.position+Vector2(3,36),"HBVTEI"[i],GOLD,11)
+		if hot:
+			var p := dock().position-Vector2(0,32)
+			h.draw_rect(Rect2(p,Vector2(274,28)),INK)
+			label(h,p+Vector2(10,19),descriptions[i]+"   ["+"HBVTEI"[i]+"]",IVORY,14)
+
+
+func build_button() -> Rect2:
+	return Rect2(684,size.y-84,122,36)
 
 
 func _process(delta: float) -> void:
@@ -392,11 +460,11 @@ func focus_idle() -> void:
 
 
 func options_box() -> Rect2:
-	return Rect2(size.x-201,168,148,28)
+	return Rect2(size.x-162,8,150,42)
 
 
 func option_row(i: int) -> Rect2:
-	return Rect2(size.x-346,206+48*i,293,44)
+	return Rect2(size.x-346,60+48*i,293,44)
 
 
 func video_input(e: InputEvent) -> bool:
@@ -429,8 +497,8 @@ func video_input(e: InputEvent) -> bool:
 
 func draw_options(h: Control) -> void:
 	var button := options_box()
-	h.draw_rect(button,INK)
-	label(h,button.position+Vector2(12,19),"F4   Options vidéo" if not options_open else "F4   Fermer",GOLD,13)
+	Trim.frame(h,button)
+	label(h,button.position+Vector2(15,26),"F4   Options vidéo" if not options_open else "F4   Fermer",GOLD,13)
 	if options_open:
 		h.draw_rect(Rect2(option_row(0).position-Vector2(5,5),Vector2(303,150)),INK)
 		for i in 3:
@@ -526,30 +594,32 @@ func _input(e: InputEvent) -> void:
 				update_camera()
 		MOUSE_BUTTON_LEFT:
 			if e.pressed:
-				if IDLE_BUTTON.has_point(cursor) and not idle_ids.is_empty():
+				if shortcut(5).has_point(cursor) and not idle_ids.is_empty():
 					focus_idle()
 					return
-				if BUILD_BUTTON.has_point(cursor) and can_build():
+				if build_button().has_point(cursor) and can_build():
 					palette_open = not palette_open
 					palette_auto = false
 					return
-				if HALL_BUTTON.has_point(cursor):
+				if shortcut(0).has_point(cursor) or age_box().has_point(cursor):
 					command(4)
 					return
-				if CREW_BUTTON.has_point(cursor):
+				if shortcut(2).has_point(cursor):
 					command(0)
 					return
-				if TROOP_BUTTON.has_point(cursor):
+				if shortcut(3).has_point(cursor):
 					selection = world.troops()
 					sound.reply(world,selection,"select")
 					menu = false
 					mode = ""
 					return
-				if ARMY_BUTTON.has_point(cursor):
+				if shortcut(1).has_point(cursor):
 					toggle_army()
 					return
-				if CAMP_BUTTON.has_point(cursor):
+				if shortcut(4).has_point(cursor):
 					next_camp()
+					return
+				if (dock().has_point(cursor) and not on_map) or RESOURCE_BAR.has_point(cursor):
 					return
 				if menu and PANEL.has_point(cursor/UI_SCALE):
 					panel_click()
@@ -582,6 +652,8 @@ func _input(e: InputEvent) -> void:
 					return
 				pick(anchor,end,e.shift_pressed)
 		MOUSE_BUTTON_RIGHT:
+			if not on_map and (dock().has_point(cursor) or age_box().has_point(cursor) or RESOURCE_BAR.has_point(cursor)):
+				return
 			if e.pressed and menu:
 				menu = false
 				return
@@ -653,10 +725,11 @@ func draw_hud(h: Control) -> void:
 		var rect := Rect2(start,cursor-start).abs()
 		h.draw_rect(rect,Color("fff3d43c"))
 		h.draw_rect(rect,IVORY,false,2)
-	h.draw_rect(HALL_BUTTON,INK)
-	label(h,Vector2(57,56),"H   Halle • "+str(world.age),GOLD,14)
+	draw_counters(h)
 	var r := mini_rect()
-	h.draw_rect(r.grow(6),INK)
+	Trim.frame(h,dock())
+	h.draw_rect(r.grow(2),Trim.BRASS,false,1)
+	draw_shortcuts(h)
 	h.draw_texture_rect(overview,r,false)
 	var ratio := r.size/map_size()
 	for i in world.units.size():
@@ -694,9 +767,10 @@ func build_panel() -> Rect2:
 		origin.y = pos.y-dims.y-54
 	if origin.x+dims.x > size.x-48:
 		origin.x = pos.x-dims.x-32
-	if origin.x+dims.x > mini_rect().position.x and origin.y < mini_rect().end.y:
-		origin.y = mini_rect().end.y+12
-	return Rect2(origin.clamp(Vector2(48,138),size-dims-Vector2(48,48)),dims)
+	origin = origin.clamp(Vector2(48,96),size-dims-Vector2(48,48))
+	if dock().grow(8).intersects(Rect2(origin,dims)):
+		origin.y = dock().position.y-dims.y-12
+	return Rect2(origin,dims)
 
 
 func build_choice(index: int) -> Rect2:
@@ -847,7 +921,7 @@ func unit_stats(u: Dictionary) -> String:
 func draw_selection(h: Control) -> void:
 	if menu or mode != "":
 		return
-	var pos := Vector2(16,size.y-84)
+	var pos := Vector2(302,size.y-84)
 	var lines: Array = []
 	if world.sites.has(inspected):
 		var k: String = world.sites[inspected].kind
@@ -868,7 +942,7 @@ func draw_selection(h: Control) -> void:
 			var g: Array = groups[k]
 			lines.append([k,"%d × %s" % [g[0],unit_title(g[2])],"%d/%d PV   •   %s" % [g[1],g[0]*world.army[k].hp,abilities(g[2])]])
 	for line in lines:
-		h.draw_rect(Rect2(pos,Vector2(374,65)),INK)
+		Trim.frame(h,Rect2(pos,Vector2(374,65)))
 		icons.paint(h,line[0],Rect2(pos,Vector2(64,64)))
 		label(h,pos+Vector2(68,25),line[1],GOLD,14)
 		label(h,pos+Vector2(68,48),line[2],IVORY,14)
@@ -930,12 +1004,9 @@ func hover_info(h: Control) -> void:
 func over_ui(pos: Vector2) -> bool:
 	if options_open or options_box().has_point(pos):
 		return true
-	if IDLE_BUTTON.has_point(pos) and not idle_ids.is_empty():
-		return true
-	return mini_rect().has_point(pos) or (menu and PANEL.has_point(pos/UI_SCALE)) or (
-		show_build_menu() and build_panel().has_point(pos)) or (
-		Rect2(48,36,836,32).has_point(pos)) or Rect2(48,71,458,32).has_point(pos) or (
-		BUILD_BUTTON.has_point(pos) and can_build())
+	return dock().has_point(pos) or (menu and PANEL.has_point(pos/UI_SCALE)) or (
+		show_build_menu() and build_panel().has_point(pos)) or RESOURCE_BAR.has_point(pos) or (
+		age_box().has_point(pos)) or (build_button().has_point(pos) and can_build())
 
 
 func economy_hud(h: Control) -> void:
@@ -943,16 +1014,15 @@ func economy_hud(h: Control) -> void:
 		var pulse := 0.5+0.5*sin(world.tick*0.22)
 		for id in idle_ids:
 			var top := field.position+shown(id)*zoom+Vector2(14*zoom+7,-40*zoom-5-3*pulse)
-			if top.y < 117 or mini_rect().grow(10).has_point(top):
+			if top.y < 56 or mini_rect().grow(10).has_point(top):
 				continue
 			h.draw_circle(top,10,INK)
 			h.draw_arc(top,10,0,TAU,24,GOLD,1.5,true)
 			label(h,top+Vector2(-3,6),"!",GOLD,16)
-		h.draw_rect(IDLE_BUTTON,Color("823718").lerp(Color("ac541d"),pulse))
-		label(h,IDLE_BUTTON.position+Vector2(10,19),"!   Sans tâche  •  %d   [I]" % idle_ids.size(),IVORY,13)
-		if idle_alert > 0:
-			h.draw_rect(Rect2(629,103,238,32),INK)
-			label(h,Vector2(640,125),idle_message,GOLD,15)
+		if idle_alert > 0 and not dock().has_point(cursor):
+			var alert := dock().position-Vector2(0,32)
+			h.draw_rect(Rect2(alert,Vector2(274,28)),INK)
+			label(h,alert+Vector2(10,19),idle_message,GOLD,14)
 	for i in world.jobs:
 		var u: Dictionary = world.units[i]
 		var p: Vector2i = world.jobs[i]
@@ -968,20 +1038,10 @@ func economy_hud(h: Control) -> void:
 				h.draw_rect(Rect2(pos+Vector2(11,-9),Vector2(24,18)),INK)
 				label(h,pos+Vector2(14,5),str(u.load),GOLD,12)
 	if can_build():
-		h.draw_rect(BUILD_BUTTON,Color("247457") if not palette_open else INK)
-		label(h,BUILD_BUTTON.position+Vector2(10,19),"×  Fermer" if palette_open else "+  Construire",IVORY,14)
+		Trim.frame(h,build_button())
+		label(h,build_button().position+Vector2(12,23),"×  Fermer" if palette_open else "+  Construire",GOLD,14)
 	if show_build_menu():
 		draw_build_menu(h)
-	for i in 5:
-		var x := 158+i*128
-		var k: String = names.keys()[i]
-		h.draw_rect(Rect2(x,36,125,30),INK)
-		h.draw_rect(Rect2(x,36,3,30),colors[i])
-		var amount := str(world.stock.get(k,0))
-		if i == 4:
-			amount = "%d/%d" % [world.population(),world.capacity]
-		label(h,Vector2(x+8,56),names[k],IVORY,12)
-		label(h,Vector2(x+76,56),amount,GOLD,14)
 	var msg := ""
 	if not selection.is_empty() and world.jobs.has(selection[0]):
 		var worker: Dictionary = world.units[selection[0]]
@@ -1146,14 +1206,10 @@ func action_icon(h: Control, key: String, box: Rect2) -> void:
 
 
 func draw_orders(h: Control) -> void:
-	for pair in [[ARMY_BUTTON,"B   Caserne"],[CAMP_BUTTON,"E   Tours  %d/3" % world.conquered()],[CREW_BUTTON,"V   Villageois"],[TROOP_BUTTON,"T   Armée"]]:
-		h.draw_rect(pair[0],INK)
-		label(h,pair[0].position+Vector2(9,19),pair[1],IVORY,13)
 	if not menu:
 		return
 	h.draw_set_transform(Vector2.ZERO,0,Vector2.ONE*UI_SCALE)
-	h.draw_rect(PANEL,INK)
-	h.draw_rect(PANEL,Color("be9c62"),false,1)
+	Trim.frame(h,PANEL)
 	var line := "Survole une icône pour voir son coût   •   Échap pour fermer"
 	if hall_open:
 		label(h,Vector2(32,161),"Halle   •   "+world.studies["age"+str(world.age)].name,IVORY,19)

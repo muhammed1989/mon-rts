@@ -2,9 +2,20 @@
 
 Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur PC Windows.
 
+## M4 — Interface compacte et détails du village
+
+1. Lancer **Jouer**. En haut à gauche, survoler une icône pour lire le nom et le montant de la ressource. Le survol des compteurs continue de faire remonter la caméra.
+2. En haut au centre, le médaillon montre le numéro et le nom de l’âge en cours. Cliquer pour ouvrir la halle. La barre sous le nom indique la progression du changement d’âge.
+3. En bas à gauche, cliquer sur la minicarte pour déplacer la vue. Les six boutons voisins commandent la halle (**H**), la caserne (**B**), les villageois (**V**), l’armée (**T**), les tours adverses (**E**) et les villageois disponibles (**I**). Survoler ces boutons affiche leur fonction sans déplacer la caméra.
+4. Les fiches de sélection et le bouton **Construire** se trouvent à droite de la minicarte. Le menu de construction s’ouvre toujours près du villageois.
+
+Les cadres et les pictogrammes sont dessinés par `src/ornaments.gd`. Les sapins ont des branches étagées, la halle comporte des assises de pierre et des boiseries. La prairie présente un chemin de terre purement visuel. Ces détails ne modifient ni les déplacements ni les règles. Aucun modèle externe n’a été importé.
+
+Contrôle graphique sur RTX 2070 SUPER, 1280 × 720, qualité Élevée, 200 unités dont 184 en mouvement, 100,1 images/s en moyenne et 11,82 ms au 95e centile sur cinq secondes. Le scénario `tests/test_play.gd` vérifie le recentrage de la carte, le médaillon d’âge et les commandes de sélection. Attendre la validation du producteur avant le passage aux modèles externes.
+
 ## M4 — Étape visuelle 1, Forward+
 
-1. Double-cliquer sur **Jouer**, choisir une civilisation, puis ouvrir **Options vidéo** sous la minicarte ou appuyer sur **F4**. Le choix reste enregistré dans `user://graphismes.cfg`. Le jeu continue pendant le réglage.
+1. Double-cliquer sur **Jouer**, choisir une civilisation, puis ouvrir **Options vidéo** en haut à droite ou appuyer sur **F4**. Le choix reste enregistré dans `user://graphismes.cfg`. Le jeu continue pendant le réglage.
 2. Double-cliquer sur **Comparer le rendu** dans le dossier du jeu. Le raccourci est local au PC. Autre lancement après import dans Godot 4.8 avec `godot --path . res://tests/comparaison.tscn`.
 3. **Espace** alterne entre une capture OpenGL du commit `2ba21ba` et le rendu Forward+ en direct. **Tab** change de cadrage. **1**, **2**, **3** changent la qualité sans modifier la préférence du jeu. **Échap** ferme la comparaison. Les deux images de référence sont des captures originales du projet.
 
@@ -103,7 +114,7 @@ La carte passe de 64 × 48 à 96 × 72 cases, soit 2,25 fois la surface initiale
 
 ### Correctif M3 — Carte dégagée
 
-- Sélectionner un villageois, puis cliquer sur **+ Construire** en haut pour ouvrir les miniatures près de lui. **Fermer** ou **Échap** masque la palette. Un clic droit donne un ordre à travers la palette et la ferme. Un chantier accepté la ferme également.
+- Sélectionner un villageois, puis cliquer sur **+ Construire** près de la fiche de sélection pour ouvrir les miniatures près de lui. **Fermer** ou **Échap** masque la palette. Un clic droit donne un ordre à travers la palette et la ferme. Un chantier accepté la ferme également.
 - Placer la souris sur les deux rangées du haut fait défiler la carte vers le nord, sans délai depuis le correctif M4.
 - Le premier camp passe de (44, 23) à (60, 30). La zone au débouché du pont est libre. Les deux camps plus éloignés restent en place.
 
@@ -117,7 +128,7 @@ La carte passe de 64 × 48 à 96 × 72 cases, soit 2,25 fois la surface initiale
 
 ### Correctif M3 — Récolte et interface compacte
 
-1. Déplacer le pointeur près du bord de la fenêtre pour explorer la carte. Les panneaux permanents du bas ont été retirés. Les raccourcis H, B, E, V et T figurent en haut.
+1. Déplacer le pointeur près du bord de la fenêtre pour explorer la carte. Les raccourcis H, B, E, V et T figurent près de la minicarte.
 2. Sélectionner un villageois pour afficher le bouton de construction. M construit une maison, F une ferme, C une caserne et L un moulin. La grande halle a désormais un beffroi, un escalier et des bannières.
 3. Survoler une ressource pour lire sa réserve, puis faire un clic droit avec un villageois sélectionné. Les symboles représentent les baies, la hache, la pioche, le blé ou la livraison. Les travailleurs transportent 10 unités au maximum. Seule la livraison augmente le stock. Une fois le groupe épuisé, réaffecter le villageois avec la touche **I** puis un clic droit.
 4. La halle accepte toutes les ressources. La nourriture est aussi livrée au moulin achevé le plus proche. Ce bâtiment facultatif coûte 55 bois et 15 pierres. Les fermes sont cultivées par leurs constructeurs dès la fin des travaux. Un clic droit sur un champ permet de réaffecter des villageois. Sans travailleurs, un champ ne produit rien.

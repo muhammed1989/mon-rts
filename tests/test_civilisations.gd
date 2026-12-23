@@ -101,7 +101,7 @@ func run() -> void:
 			game.sound.toggle_effects()
 		else:
 			check(game.sound.clips.is_empty() and game.sound.last_line.is_empty(),"Aucune voix turque côté français")
-		click(game.BUILD_BUTTON.get_center())
+		click(game.build_button().get_center())
 		click(game.build_choice(7).get_center())
 		check(game.mode == "landmark","Miniature")
 		game.mode = ""
