@@ -2,6 +2,7 @@ extends "res://src/simulation/world.gd"
 
 const HALL := Vector2i(18,23)
 const NONE := Vector2i(-1,-1)
+const TREE_RADIUS := 5
 const FOOT := [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]
 var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/economie.json"))
 var stock := {"food":160,"wood":180,"stone":80,"gold":40}
@@ -287,10 +288,65 @@ func deposit_load(id: int) -> void:
 	u.cargo = ""
 	u.drop = NONE
 	var origin: Vector2i = jobs[id]
-	if source(origin) != "":
+	if source(origin) == "wood":
+		walk_to_tree(id,origin)
+	elif source(origin) != "":
 		super.order([id],origin)
 	else:
 		jobs.erase(id)
+
+
+func tree_slot(id: int, tree: Vector2i) -> Vector2i:
+	var start: Vector2i = units[id].next
+	var reserved := {}
+	for other in units.size():
+		if other != id and units[other].get("hp",1) > 0:
+			reserved[units[other].goal] = true
+	for d in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,
+			Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(1,1)]:
+		var slot: Vector2i = tree+d
+		if free_ground(slot) and not reserved.has(slot) and (start == slot or not route(start,slot,false).is_empty()):
+			return slot
+	return NONE
+
+
+func walk_to_tree(id: int, tree: Vector2i) -> void:
+	var slot := tree_slot(id,tree)
+	super.order([id],tree if slot == NONE else slot)
+
+
+func continue_logging(stump: Vector2i) -> void:
+	# Ordre stable à distance égale, y puis x. Rester dans le bois voisin.
+	var by_distance := {}
+	for y in range(-TREE_RADIUS,TREE_RADIUS+1):
+		for x in range(-TREE_RADIUS,TREE_RADIUS+1):
+			var p := stump+Vector2i(x,y)
+			var distance := stump.distance_squared_to(p)
+			if distance <= TREE_RADIUS*TREE_RADIUS and deposits.get(p) == "wood":
+				if not by_distance.has(distance):
+					by_distance[distance] = []
+				by_distance[distance].append(p)
+	var distances := by_distance.keys()
+	distances.sort()
+	for id in jobs.keys():
+		if jobs[id] != stump:
+			continue
+		var u := units[id]
+		u.work_ticks = 0
+		if u.drop == NONE and u.load > 0:
+			send_load(id)
+		for distance in distances:
+			for tree in by_distance[distance]:
+				var slot := tree_slot(id,tree)
+				if slot != NONE:
+					jobs[id] = tree
+					if u.drop == NONE:
+						super.order([id],slot)
+					break
+			if jobs[id] != stump:
+				break
+		if jobs[id] == stump and u.drop == NONE:
+			jobs.erase(id)
 
 
 func harvest(id: int,p: Vector2i) -> void:
@@ -320,7 +376,9 @@ func harvest(id: int,p: Vector2i) -> void:
 			links.clear()
 	u.load += amount
 	u.cargo = kind
-	if u.load >= int(rules.worker.capacity) or source(p) == "":
+	if kind == "wood" and not reserves.has(p):
+		continue_logging(p)
+	elif u.load >= int(rules.worker.capacity) or source(p) == "":
 		send_load(id)
 
 

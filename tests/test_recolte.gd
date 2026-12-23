@@ -3,7 +3,47 @@ extends SceneTree
 const Village = preload("res://src/simulation/village.gd")
 
 
+func logging_run() -> String:
+	var v := Village.new()
+	var start: int = v.stock.wood
+	var trees := [Vector2i(17,24),Vector2i(16,24),Vector2i(15,24)]
+	for tree in trees:
+		v.deposits[tree] = "wood"
+		v.reserves[tree] = 100
+	v.links.clear()
+	v.assign([12,13],trees[0])
+	for tick in 5000:
+		v.advance()
+		var total: int = v.stock.wood-start+v.units[12].load+v.units[13].load
+		for tree in trees:
+			total += v.reserves.get(tree,0)
+		if total != 300:
+			push_error("Écart de bois au pas "+str(tick))
+			return ""
+	if v.stock.wood != start+300 or not v.jobs.is_empty():
+		push_error("Coupe interrompue ou sortie du bosquet "+str(v.jobs))
+		return ""
+	return v.fingerprint()
+
+
 func _initialize() -> void:
+	var result := logging_run()
+	if result.is_empty() or logging_run() != result:
+		quit(9)
+		return
+	print("Deux bûcherons, trois arbres, 300 bois livrés sans nouvel ordre")
+	var forest := Village.new()
+	forest.assign([12],Vector2i(15,15))
+	var first: Vector2i = forest.jobs[12]
+	for step in 2000:
+		forest.advance()
+	if forest.reserves.has(first) or forest.stock.wood <= 280 or not forest.jobs.has(12):
+		quit(10)
+		return
+	forest.order([12],Vector2i(17,26))
+	if forest.jobs.has(12):
+		quit(11)
+		return
 	var a := Village.new()
 	var b := Village.new()
 	for v in [a,b]:

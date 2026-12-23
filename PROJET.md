@@ -4,6 +4,10 @@ Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur 
 
 ## M4 — Choisir une civilisation
 
+### Correctif M4 — Coupe automatique
+
+Un clic droit sur un arbre lance la coupe. À chaque épuisement, les bûcherons concernés livrent leur chargement et poursuivent sur un arbre accessible dans un rayon de cinq cases autour de la souche. Ils s’arrêtent si aucun poste voisin ne convient. Un ordre manuel reste prioritaire. Les autres ressources conservent leur fonctionnement. Le test de récolte vérifie le passage entre arbres en forêt, les livraisons à deux, la fin de coupe et la répétition déterministe.
+
 ### Correctif M4 — Réserves individuelles et défilement
 
 Survoler les compteurs du haut fait remonter la caméra immédiatement. Chaque arbre, buisson ou case de minerai a sa propre réserve. Le survol encadre la case et indique la quantité restante sur sa capacité initiale. Une jauge reste visible sur chaque ressource exploitée, même pendant la livraison. Le groupe de départ comprend cinq buissons de 125, soit 625 unités au total. Les compteurs du village augmentent à la livraison.
