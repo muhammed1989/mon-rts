@@ -21,9 +21,9 @@ Le champ `voices` du fichier ottoman active la banque `assets/audio/sancak.wav`.
 4. **F2** coupe ou reprend la musique. **F3** commande les voix et les bruitages de marche, chantier et disponibilité. La lecture reste dans la présentation.
 5. Les valeurs entières de `yield_per_100_seconds` dans `data/economie.json` donnent la récolte pour 100 secondes de travail. Bois et ferme 65, baies 52, pierre 60, or 64. Ces valeurs s’inspirent des [cadences de référence](https://idletc.com/fundamentals) avec une accélération de jeu approximative. La simulation conserve les fractions entre les livraisons.
 
-### Correctif M4 — Coupe automatique
+### Correctif M4 — Récolte automatique
 
-Un clic droit sur un arbre lance la coupe. À chaque épuisement, les bûcherons concernés livrent leur chargement et poursuivent sur un arbre accessible dans un rayon de cinq cases autour de la souche. Ils s’arrêtent si aucun poste voisin ne convient. Un ordre manuel reste prioritaire. Les autres ressources conservent leur fonctionnement. Le test de récolte vérifie le passage entre arbres en forêt, les livraisons à deux, la fin de coupe et la répétition déterministe.
+Un clic droit sur un arbre, un buisson, de l’or ou de la pierre lance la récolte. À chaque épuisement, les villageois livrent leur chargement et poursuivent sur la source accessible la plus proche du même type dans un rayon de cinq cases. Ils ne passent pas des buissons aux fermes. Sans nouvelle source, ils terminent la livraison puis deviennent disponibles. Un ordre manuel reste prioritaire. Le test de récolte vérifie les quatre ressources, les livraisons à deux, l’arrêt en fin de groupe et la répétition déterministe.
 
 ### Correctif M4 — Réserves individuelles et défilement
 
@@ -81,7 +81,7 @@ La carte passe de 64 × 48 à 96 × 72 cases, soit 2,25 fois la surface initiale
 
 1. Déplacer le pointeur près du bord de la fenêtre pour explorer la carte. Les panneaux permanents du bas ont été retirés. Les raccourcis H, B, E, V et T figurent en haut.
 2. Sélectionner un villageois pour afficher le bouton de construction. M construit une maison, F une ferme, C une caserne et L un moulin. La grande halle a désormais un beffroi, un escalier et des bannières.
-3. Survoler une ressource pour lire sa réserve, puis faire un clic droit avec un villageois sélectionné. Les symboles représentent les baies, la hache, la pioche, le blé ou la livraison. Les travailleurs transportent 10 unités au maximum. Seule la livraison augmente le stock. Une fois la source épuisée, réaffecter le villageois si la coupe automatique ne prend pas le relais.
+3. Survoler une ressource pour lire sa réserve, puis faire un clic droit avec un villageois sélectionné. Les symboles représentent les baies, la hache, la pioche, le blé ou la livraison. Les travailleurs transportent 10 unités au maximum. Seule la livraison augmente le stock. Une fois le groupe épuisé, réaffecter le villageois avec la touche **I** puis un clic droit.
 4. La halle accepte toutes les ressources. La nourriture est aussi livrée au moulin achevé le plus proche. Ce bâtiment facultatif coûte 55 bois et 15 pierres. Les fermes sont cultivées par leurs constructeurs dès la fin des travaux. Un clic droit sur un champ permet de réaffecter des villageois. Sans travailleurs, un champ ne produit rien.
 5. Les buissons (125), les arbres (100), la pierre (350) et les filons d’or (800 par case) sont limités. Leurs modèles disparaissent à épuisement. Les champs restent cultivables pour assurer la suite. Les ressources et capacités sont réglables dans `data/economie.json`. La mini-carte indique les gisements d’or en jaune.
 6. La halle affiche le déficit exact de chaque ressource, les bâtiments inachevés et les recherches en attente. Le test `tests/test_recolte.gd` contrôle les livraisons, l’épuisement, le travail au champ, le moulin et les empreintes des états.

@@ -26,7 +26,42 @@ func logging_run() -> String:
 	return v.fingerprint()
 
 
+func gathering_run(kind: String, first: Vector2i) -> String:
+	var v := Village.new()
+	var start: int = v.stock[kind]
+	var nearby := []
+	for cell in v.deposits:
+		if v.deposits[cell] == kind and first.distance_squared_to(cell) <= 9:
+			nearby.append(cell)
+			v.reserves[cell] = 7
+	var other := first+Vector2i.UP*2
+	if not v.deposits.has(other):
+		v.deposits[other] = "stone" if kind == "gold" else "gold"
+		v.reserves[other] = 80
+	var untouched: Dictionary = v.reserves.duplicate()
+	for cell in nearby:
+		untouched.erase(cell)
+	if nearby.size() < 2:
+		return ""
+	v.assign([12,13],first)
+	for step in 6000:
+		v.advance()
+		if v.jobs.is_empty():
+			break
+	if not v.jobs.is_empty() or v.reserves != untouched or v.stock[kind] != start+7*nearby.size():
+		push_error("Récolte incomplète "+kind+" "+str(v.jobs)+" "+str(v.stock[kind]-start))
+		return ""
+	return v.fingerprint()
+
+
 func _initialize() -> void:
+	var starts := {"food":Vector2i(13,26),"gold":Vector2i(24,28),"stone":Vector2i(31,23)}
+	for kind in starts:
+		var fingerprint := gathering_run(kind,starts[kind])
+		if fingerprint.is_empty() or fingerprint != gathering_run(kind,starts[kind]):
+			quit(12)
+			return
+	print("Buissons, or et pierre épuisés par groupes sans changement de ressource")
 	var result := logging_run()
 	if result.is_empty() or logging_run() != result:
 		quit(9)
@@ -69,8 +104,13 @@ func _initialize() -> void:
 			if v.stock.food + u.load + v.reserves.get(bush,0) != food+125 or v.reserves[Vector2i(14,26)] != 125:
 				quit(1)
 				return
+			if v.stock.food == food+125:
+				break
 		if not carried or v.stock.food != food+125 or v.deposits.has(bush) or not v.free_ground(bush):
 			quit(2)
+			return
+		if v.jobs.get(12) != Vector2i(12,26):
+			quit(13)
 			return
 		var mill := Vector2i(25,17)
 		var farm := Vector2i(28,17)
