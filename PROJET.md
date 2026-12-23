@@ -4,6 +4,14 @@ Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur 
 
 ## M4 — Choisir une civilisation
 
+### Correctif M4 — Riposte aux tirs et fiches des unités
+
+1. Dans `src/simulation/battle.gd`, un tir à distance qui touche une tour ou un de ses défenseurs alerte les soldats de ce camp. Ils se rapprochent du tireur et peuvent combattre son escorte. La cible de l’alerte est abandonnée au-delà de 18 cases du centre du camp. La tour conserve sa portée de 5 cases. Une tour isolée reste vulnérable au siège.
+2. Ouvrir la caserne ou la halle et survoler une miniature pour lire le rôle, le coût, la durée et les conditions. La progression apparaît sur l’icône. Cliquer sur un bâtiment sans production pour consulter sa fonction et son coût.
+3. Survoler un soldat ou une tour pour lire ses caractéristiques. La sélection conserve une fiche par type en bas à gauche, avec les effectifs et les points de vie cumulés. Les portraits réutilisent les modèles 3D du jeu.
+
+Les 11 scénarios Godot passent. `tests/test_combat.gd` compare deux simulations à chaque portée (9 et 11 cases) et vérifie que les autres camps restent à l’écart. `tests/test_play.gd` contrôle les portraits, les coûts, les prérequis, les fiches et le recrutement. Prochaine étape après validation du producteur.
+
 ### Correctif M4 — Dépôts de proximité dès l’âge I
 
 1. Sélectionner un villageois et poser le bâtiment sur un terrain libre près de la ressource. **X** prépare la scierie pour le bois, **G** le dépôt minier pour l’or et la pierre, **L** le moulin pour les baies et les champs. Les mêmes choix figurent dans les miniatures de construction.

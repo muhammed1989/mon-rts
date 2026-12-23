@@ -3,6 +3,7 @@ extends "res://src/simulation/village.gd"
 const CORPS := ["guard","bow","rider","engine","champion"]
 const TECH := ["steel","mail","sights","tradition"]
 const CAMPS := [Vector2i(60,30),Vector2i(78,17),Vector2i(72,55)]
+const PURSUIT_RADIUS := 18
 var army: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/unites.json"))
 var studies: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/technologies.json"))
 var known := []
@@ -35,10 +36,12 @@ func _init(map_seed := 1777, civilization := {}) -> void:
 		var p: Vector2i = CAMPS[n]
 		camps.append(units.size())
 		create(p,"tower",1)
+		units.back().camp = n
 		for j in 3+n*2:
 			var offset: Vector2i = [Vector2i(-2,1),Vector2i(-2,-1),Vector2i(1,1),
 				Vector2i(1,-1),Vector2i(-3,0),Vector2i(0,2),Vector2i(0,-2)][j]
 			create(p+offset,"guard" if j < 2 else "bow",1)
+			units.back().camp = n
 	refresh_links()
 
 
@@ -239,11 +242,11 @@ func remove_unit(id: int) -> void:
 
 
 # Approche locale sans traverser les alliés ni réserver une case ennemie.
-func approach(u: Dictionary,p: Vector2i,r2: int) -> void:
+func approach(u: Dictionary,p: Vector2i,r2: int, budget := 192) -> void:
 	var queue := [u.cell]
 	var parent := {u.cell:u.cell}
 	var head := 0
-	while head < queue.size() and head < 192:
+	while head < queue.size() and head < budget:
 		var here: Vector2i = queue[head]
 		head += 1
 		if here.distance_squared_to(p) <= r2:
@@ -261,6 +264,16 @@ func approach(u: Dictionary,p: Vector2i,r2: int) -> void:
 				queue.append(q)
 
 
+func alert_camp(victim: Dictionary, attacker: int) -> void:
+	if not victim.has("camp"):
+		return
+	for defender in units:
+		if defender.get("camp",-1) != victim.camp or defender.fixed or defender.hp <= 0:
+			continue
+		if defender.focus < 0 or units[defender.focus].hp <= 0:
+			defender.focus = attacker
+
+
 func fight(id: int,opponents: Array,hits: Dictionary) -> void:
 	var u := units[id]
 	if u.has("worker") or u.cell != u.next:
@@ -271,6 +284,12 @@ func fight(id: int,opponents: Array,hits: Dictionary) -> void:
 	var distance := maxi(100,limit+1)
 	if u.focus >= 0 and units[u.focus].hp <= 0:
 		u.focus = -1
+	if u.has("camp") and u.focus >= 0:
+		var target: Vector2i = units[u.focus].cell
+		if target.distance_squared_to(CAMPS[u.camp]) > PURSUIT_RADIUS*PURSUIT_RADIUS:
+			u.focus = -1
+			u.goal = u.cell
+			u.path.clear()
 	for j in opponents:
 		var d: int = u.cell.distance_squared_to(units[j].cell)
 		if d < distance:
@@ -280,6 +299,11 @@ func fight(id: int,opponents: Array,hits: Dictionary) -> void:
 			distance = d
 			best = j
 			break
+	# Une escorte à portée peut intercepter les défenseurs en route vers le canon.
+	if u.has("camp") and u.focus >= 0 and distance > limit:
+		if u.goal == u.cell and (tick+id)%8 == 0:
+			approach(u,units[u.focus].cell,limit,WIDTH*HEIGHT)
+		return
 	if best == -1:
 		return
 	if distance > limit:
@@ -298,6 +322,8 @@ func fight(id: int,opponents: Array,hits: Dictionary) -> void:
 	u.cool = tick+int(army[u.kind].delay)
 	u.last_fire = tick
 	hits[best] = hits.get(best,0)+damage(u,victim)
+	if u.team == 0 and r > 1:
+		alert_camp(victim,id)
 	if r > 1:
 		shots.append([tick,u.cell,victim.cell,u.kind,u.team])
 

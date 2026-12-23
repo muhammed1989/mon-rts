@@ -17,7 +17,7 @@ const HALL_BUTTON := Rect2(48,36,107,30)
 const CREW_BUTTON := Rect2(317,71,103,28)
 const TROOP_BUTTON := Rect2(423,71,86,28)
 const CAMP_BUTTON := Rect2(173,71,141,28)
-const PANEL := Rect2(18,130,570,444)
+const PANEL := Rect2(18,130,480,304)
 const Icons = preload("res://src/build_icons.gd")
 var icons: Icons
 const BUILD_BUTTON := Rect2(513,71,112,28)
@@ -33,6 +33,7 @@ var palette_auto := false
 var palette_origin := Vector2.ZERO
 var palette_open := false
 const SOURCES := {"food":"Buisson","wood":"Arbre","stone":"Pierre","gold":"Filon d’or"}
+var inspected := Vector2i(-1,-1)
 var menu := false
 var camp_index := -1
 var mode := ""
@@ -59,8 +60,8 @@ var help: Control
 var hud: Control
 
 
-const AGE_BOX := Rect2(30,395,267,72)
-const WORKER_BOX := Rect2(30,478,267,51)
+const AGE_BOX := Rect2(124,178,84,84)
+const WORKER_BOX := Rect2(32,178,84,84)
 var hall_open := false
 var barracks := Vector2i(-1,-1)
 var pointer_inside := false
@@ -98,9 +99,15 @@ func building_click(point: Vector2) -> bool:
 			if absf(delta_p.x) < 41 and delta_p.y < -47 and delta_p.y > -76:
 				key = pos
 				break
-	if key == world.NONE or world.sites[key].left > 0 or world.sites[key].kind not in ["hall","barracks"]:
+	if key == world.NONE or world.sites[key].left > 0:
 		return false
-	open_building(key)
+	if world.sites[key].kind in ["hall","barracks"]:
+		open_building(key)
+	else:
+		inspected = key
+		selection.clear()
+		menu = false
+		palette_open = false
 	return true
 
 
@@ -155,68 +162,6 @@ func age_requirements() -> Array[String]:
 	if world.research != "":
 		lines.append("Attendre la fin de la recherche")
 	return lines
-
-
-func draw_age_hint(h: Control) -> void:
-	if not hall_open or world.age >= 4 or not AGE_BOX.has_point(cursor/UI_SCALE):
-		return
-	var lines := age_requirements()
-	var pos := Vector2(PANEL.end.x+10,AGE_BOX.position.y)
-	var box := Rect2(pos,Vector2(314,55+28*maxi(1,lines.size())))
-	h.draw_rect(box,INK)
-	h.draw_rect(box,GOLD,false,2)
-	label(h,pos+Vector2(14,29),"Passage à l’âge %d" % (world.age+1),GOLD,20)
-	if lines.is_empty():
-		label(h,pos+Vector2(14,60),"Tout est prêt • Clique pour lancer",Color("a5efbb"),16)
-	for i in lines.size():
-		label(h,pos+Vector2(14,60+28*i),lines[i],IVORY,17)
-
-
-func draw_hall(h: Control) -> void:
-	label(h,Vector2(32,161),"Halle • Âge %d" % world.age,IVORY,19)
-	label(h,Vector2(32,196),world.studies["age"+str(world.age)].name,GOLD,18)
-	if world.age < 4:
-		var key := "age"+str(world.age+1)
-		var y := 230
-		for k in ["farm","barracks"]:
-			var ready := world.finished(k) != world.NONE
-			var started := world.sites.values().any(func(s): return s.kind == k)
-			label(h,Vector2(32,y),world.rules[k].name+(" [F]" if k == "farm" else " [C]"),GOLD,16)
-			label(h,Vector2(159,y),"Terminée" if ready else ("En chantier" if started else "À construire"),
-				Color("a5efbb") if ready else Color("ffaf8a"),16)
-			y += 30
-		for k in world.rules[key].cost:
-			var need := int(world.rules[key].cost[k])
-			label(h,Vector2(32,y),names[k]+"  "+str(need),IVORY,15)
-			if world.research == key:
-				label(h,Vector2(159,y),"Payé",Color("a5efbb"),16)
-				y += 30
-				continue
-			label(h,Vector2(159,y),"Manque %d" % (need-world.stock[k]) if world.stock[k] < need else "%d / %d" % [world.stock[k],need],
-				Color("a5efbb") if world.stock[k] >= need else Color("ffaf8a"),16)
-			y += 30
-		var unlocks: String = ["Archers","Cavalerie","Siège"][world.age-1]
-		if int(world.army.champion.age) == world.age+1:
-			unlocks += " et "+world.army.champion.name
-		if world.research != "" and world.research != key:
-			unlocks = "Recherche déjà en cours"
-		label(h,Vector2(32,382),unlocks,GOLD,14)
-		var ready := world.can_advance()
-		h.draw_rect(AGE_BOX,Color("247457") if ready else Color("41464a"))
-		var title := "Passer à l’âge %d" % (world.age+1)
-		if world.research == key:
-			title = "En cours • %d s" % ((world.study_left+19)/20)
-			progress_bar(h,AGE_BOX,world.study_left,int(world.rules[key].ticks))
-		label(h,Vector2(43,424),title,IVORY if ready else Color("bdc1c3"),19)
-		label(h,Vector2(43,450),world.rules[key].name,GOLD if ready else Color("bdc1c3"),15)
-	else:
-		label(h,Vector2(32,240),"Dernier âge atteint",IVORY,17)
-	h.draw_rect(WORKER_BOX,Color("244752"))
-	var worker_title := "Villageois • "+cost("worker")
-	if world.queued > 0:
-		progress_bar(h,WORKER_BOX,world.remaining,int(world.rules.worker.ticks))
-		worker_title = "Villageois • %d s • %d en file" % [(world.remaining+19)/20,world.queued]
-	label(h,Vector2(43,505),worker_title,IVORY,16)
 
 
 func draw_sword(h: Control) -> void:
@@ -443,6 +388,7 @@ func focus_idle() -> void:
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
+		inspected = Vector2i(-1,-1)
 		if e.keycode == KEY_F1 or (help.visible and e.keycode == KEY_ESCAPE):
 			help.visible = not help.visible
 			help.credits = false
@@ -504,6 +450,8 @@ func _input(e: InputEvent) -> void:
 			update_camera()
 	if not e is InputEventMouseButton:
 		return
+	if e.pressed and e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+		inspected = Vector2i(-1,-1)
 	cursor = e.position
 	var p := local_point(cursor)
 	var on_map := mini_rect().has_point(cursor)
@@ -661,6 +609,7 @@ func draw_hud(h: Control) -> void:
 			else:
 				h.draw_circle(dot,5 if u.fixed else 2,Color("d72419"))
 	h.draw_rect(Rect2(r.position+(center-size/(2*zoom))*ratio,size/zoom*ratio).intersection(r),IVORY,false,2)
+	draw_selection(h)
 	economy_hud(h)
 	draw_orders(h)
 	draw_sword(h)
@@ -826,11 +775,59 @@ func draw_reserves(h: Control) -> void:
 		h.draw_rect(Rect2(pos,Vector2(w*ratio,4)),GOLD if cell == hover else Color("75e4c0"))
 
 
+func unit_title(u: Dictionary) -> String:
+	var family: String = world.army[u.kind].get("family","")
+	return ("Ennemi   •   " if u.team else "")+world.rules[u.kind].name+("   •   "+family if family else "")
+
+
+func unit_stats(u: Dictionary) -> String:
+	return "%d/%d PV   •   %s" % [u.hp,world.army[u.kind].hp,abilities(u)]
+
+
+func draw_selection(h: Control) -> void:
+	if menu or mode != "":
+		return
+	var pos := Vector2(16,size.y-84)
+	var lines: Array = []
+	if world.sites.has(inspected):
+		var k: String = world.sites[inspected].kind
+		var effect: String = world.rules.landmark.effect if k == "landmark" else Icons.EFFECTS[Icons.KEYS.find(k)]
+		lines.append([k,world.rules[k].name+"   •   "+effect,cost(k)])
+	elif selection.size() == 1:
+		var u: Dictionary = world.units[selection[0]]
+		lines.append([u.kind,unit_title(u),unit_stats(u)])
+	elif selection.size() > 1:
+		var groups := {}
+		for id in selection:
+			var u: Dictionary = world.units[id]
+			if not groups.has(u.kind):
+				groups[u.kind] = [0,0,u]
+			groups[u.kind][0] += 1
+			groups[u.kind][1] += u.hp
+		for k in groups:
+			var g: Array = groups[k]
+			lines.append([k,"%d × %s" % [g[0],unit_title(g[2])],"%d/%d PV   •   %s" % [g[1],g[0]*world.army[k].hp,abilities(g[2])]])
+	for line in lines:
+		h.draw_rect(Rect2(pos,Vector2(374,65)),INK)
+		icons.paint(h,line[0],Rect2(pos,Vector2(64,64)))
+		label(h,pos+Vector2(68,25),line[1],GOLD,14)
+		label(h,pos+Vector2(68,48),line[2],IVORY,14)
+		pos.y -= 67
+
+
 func hover_info(h: Control) -> void:
 	if not pointer_inside or dragging or not mode.is_empty() or over_ui(cursor):
 		return
 	var cell := Vector2i((local_point(cursor)/S).floor())
 	var key: Vector2i = world.footprint.get(cell,cell)
+	var id := unit_at(local_point(cursor))
+	if id >= 0 and not world.deposits.has(cell):
+		var u: Dictionary = world.units[id]
+		var at := Vector2(cursor.x+48 if cursor.x+402 < size.x else cursor.x-360,clampf(cursor.y-77,5,size.y-70))
+		h.draw_rect(Rect2(at,Vector2(348,60)),INK)
+		label(h,at+Vector2(12,23),unit_title(u),Color("ff977c") if u.team else GOLD,15)
+		label(h,at+Vector2(12,46),unit_stats(u),IVORY,14)
+		return
 	var icon := ""
 	var info := ""
 	if world.deposits.has(cell):
@@ -956,11 +953,15 @@ func economy_hud(h: Control) -> void:
 
 
 func enemy_at(point: Vector2) -> int:
+	return unit_at(point,true)
+
+
+func unit_at(point: Vector2, enemies_only := false) -> int:
 	var found := -1
 	var closest := 100.0
 	for i in world.units.size():
 		var u: Dictionary = world.units[i]
-		if u.hp <= 0 or u.team == 0:
+		if u.hp <= 0 or (enemies_only and u.team == 0):
 			continue
 		var distance := point.distance_to(shown(i)-Vector2(0,37 if u.fixed else 16))
 		if u.fixed and absf(point.x-shown(i).x) < 29 and point.y > shown(i).y-105 and point.y < shown(i).y+9:
@@ -992,9 +993,94 @@ func military_key(i: int) -> String:
 
 
 func row_box(i: int) -> Rect2:
-	if i < 5:
-		return Rect2(29,173+73*i,269,69)
-	return Rect2(307,177+90*(i-5),269,83)
+	return Rect2(32+92*(i%5),178 if i<5 else 303,84,84)
+
+
+func abilities(u: Dictionary) -> String:
+	if u.kind == "worker":
+		return "Récolte et construction"
+	var power := world.attack(u.kind) if u.team == 0 else int(world.army[u.kind].damage)
+	return "Attaque %d   •   Portée %d" % [power,world.reach(u)]
+
+
+func details(key: String) -> Array[String]:
+	var rule: Dictionary = world.rules[key]
+	var lines: Array[String] = [rule.name]
+	if key.begins_with("age"):
+		lines[0] = "Âge %d  •  " % (world.age+1)+rule.name
+		var unlock: String = ["Archers","Cavalerie","Siège"][world.age-1]
+		if int(world.army.champion.age) == world.age+1:
+			unlock += " et "+world.army.champion.name
+		lines.append("Débloque   •   "+unlock)
+	elif key in world.TECH:
+		lines.append(["+%d dégâts" % rule.get("damage",0),"+%d armure" % rule.get("armor",0),
+			"+%d portée des tirs" % rule.get("reach",0),rule.get("effect","")][world.TECH.find(key)])
+	elif key == "worker":
+		lines.append("Récolte, construit et cultive les fermes.")
+	else:
+		var model: String = rule.get("model",key)
+		lines.append("%s   •   %d PV" % [rule.family,rule.hp])
+		lines.append(abilities({"kind":key,"team":0,"model":model}))
+		match model:
+			"guard":
+				lines.append("Combat au contact et protège les tireurs.")
+			"bow":
+				lines.append("Tire à distance derrière la première ligne.")
+			"rider":
+				lines.append("Unité rapide pour déborder les tireurs.")
+		if rule.has("vs_tower"):
+			lines.append("Dégâts ×%d contre les tours. À escorter." % rule.vs_tower)
+	lines.append("%s   •   %d s" % [cost(key),(int(rule.ticks)+19)/20])
+	if key.begins_with("age"):
+		lines.append_array(age_requirements())
+	elif key in world.known:
+		lines.append("Déjà acquis")
+	elif world.research == key:
+		lines.append("En cours   •   %d s" % ((world.study_left+19)/20))
+	elif world.age < int(rule.get("age",1)):
+		lines.append("Âge %d requis" % rule.age)
+	elif key in world.CORPS and world.finished("barracks") == world.NONE:
+		lines.append("Construire une caserne")
+	elif key in world.army and world.reserved_population() >= world.capacity:
+		lines.append("Population maximale • Construire une maison")
+	elif key in world.TECH and world.research != "":
+		lines.append("Attendre la fin de la recherche")
+	elif not world.can_pay(key):
+		lines.append("Ressources insuffisantes")
+	return lines
+
+
+func action_icon(h: Control, key: String, box: Rect2) -> void:
+	var rule: Dictionary = world.rules[key]
+	var next := key.begins_with("age")
+	var done := key in world.known
+	var locked := world.age < int(rule.get("age",1)) or (next and not world.can_advance())
+	var hover := box.has_point(cursor/UI_SCALE)
+	var left := 0
+	if key == world.research:
+		left = world.study_left
+	elif key == "worker" and world.queued > 0:
+		left = world.remaining
+	elif not world.recruits.is_empty() and world.recruits[0] == key and world.muster_points[0] == barracks:
+		left = world.training
+	h.draw_rect(box,Color("244752") if not locked else Color("27353c"))
+	icons.paint(h,"next_age" if next else key,box.grow(-3),locked and left == 0)
+	h.draw_rect(box,GOLD if hover else Color("567078"),false,2 if hover else 1)
+	if left > 0:
+		progress_bar(h,box,left,int(rule.ticks))
+	elif done or locked or next:
+		var badge: String = "OK" if done else ["I","II","III","IV"][world.age if next else int(rule.age)-1]
+		h.draw_rect(Rect2(box.position,Vector2(29,23)),INK)
+		label(h,box.position+Vector2(4,17),badge,GOLD,14)
+	if hover:
+		var lines := details(key)
+		var pos := Vector2(PANEL.end.x+10,box.position.y)
+		var width := 415.0
+		for line in lines:
+			width = maxf(width,ThemeDB.fallback_font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+28)
+		h.draw_rect(Rect2(pos,Vector2(width,22+26*lines.size())),INK)
+		for j in lines.size():
+			label(h,pos+Vector2(14,28+j*26),lines[j],GOLD if j==0 else IVORY,17)
 
 
 func draw_orders(h: Control) -> void:
@@ -1006,53 +1092,25 @@ func draw_orders(h: Control) -> void:
 	h.draw_set_transform(Vector2.ZERO,0,Vector2.ONE*UI_SCALE)
 	h.draw_rect(PANEL,INK)
 	h.draw_rect(PANEL,Color("be9c62"),false,1)
+	var line := "Survole une icône pour voir son coût   •   Échap pour fermer"
 	if hall_open:
-		draw_hall(h)
-	else:
-		label(h,Vector2(32,161),"Caserne",IVORY,19)
-	label(h,Vector2(312,161),"Recherches • "+world.nation.name,IVORY,16)
-	for i in range(5 if hall_open else 0,9):
-		var key := military_key(i)
-		var r := row_box(i)
-		var pos := r.position
-		var done := key in world.known
-		var rule: Dictionary = world.rules.get(key,{})
-		var locked := world.age < int(rule.get("age",0))
-		var missing := i < 5 and world.finished("barracks") == world.NONE
-		locked = locked or missing
-		var bg := Color("244752") if not locked else Color("27353c")
-		h.draw_rect(r,bg.lightened(0.13) if r.has_point(cursor/UI_SCALE) else bg)
-		if done:
-			label(h,pos+Vector2(10,30),rule.name,IVORY,17)
-			label(h,pos+Vector2(10,59),"Acquis",Color("a5efbb"),15)
-			continue
-		label(h,pos+Vector2(10,18),rule.name,Color("79eee1") if key in ["champion","tradition"] else GOLD,16)
-		var effect := ""
-		if i < 5:
-			effect = "%s  •  %d PV  •  %d dégâts" % [rule.family,rule.hp,world.attack(key)]
+		label(h,Vector2(32,161),"Halle   •   "+world.studies["age"+str(world.age)].name,IVORY,19)
+		action_icon(h,"worker",WORKER_BOX)
+		if world.age < 4:
+			action_icon(h,"age"+str(world.age+1),AGE_BOX)
+			label(h,Vector2(224,220),"Passer à l’âge %d" % (world.age+1),GOLD)
 		else:
-			effect = ["+%d dégâts" % rule.get("damage",0),"+%d armure" % rule.get("armor",0),
-				"+%d portée des tirs" % rule.get("reach",0),rule.get("effect","")][i-5]
-		label(h,pos+Vector2(10,37),effect,IVORY,14)
-		var status := cost(key)
-		if missing:
-			status = "Construis une caserne  [C]"
-		elif locked:
-			status = "Âge %d requis" % rule.age
-		elif key == world.research:
-			status = "Recherche en cours"
-		if key == world.research:
-			progress_bar(h,r,world.study_left,int(rule.ticks))
-			status = "En cours • %d s" % ((world.study_left+19)/20)
-		elif i < 5 and not world.recruits.is_empty() and world.recruits[0] == key and world.muster_points[0] == barracks:
-			progress_bar(h,r,world.training,int(rule.ticks))
-			status = "Formation • %d s" % ((world.training+19)/20)
-		label(h,pos+Vector2(10,55),status,Color("aacbd2"),14)
-	var line := "V puis F pour la ferme   •   V puis C pour la caserne   •   Échap pour fermer" if hall_open else "Forme tes troupes ici. H ouvre la maison principale."
-	if not hall_open and not world.recruits.is_empty() and world.muster_points[0] == barracks:
-		line = "%s • %d s • %d en file" % [world.rules[world.recruits[0]].name,(world.training+19)/20,world.recruits.size()]
-	label(h,Vector2(32,557),line,IVORY,14)
-	draw_age_hint(h)
+			label(h,Vector2(130,220),"Dernier âge atteint",GOLD)
+		if world.queued:
+			line = "Villageois • %d s • %d en file" % [(world.remaining+19)/20,world.queued]
+	else:
+		label(h,Vector2(32,161),"Caserne   •   "+world.nation.name,IVORY,19)
+		if not world.recruits.is_empty() and world.muster_points[0] == barracks:
+			line = "%s • %d s • %d en file" % [world.rules[world.recruits[0]].name,(world.training+19)/20,world.recruits.size()]
+	label(h,Vector2(32,293),"Recherches",GOLD,17)
+	for i in range(5 if hall_open else 0,9):
+		action_icon(h,military_key(i),row_box(i))
+	label(h,Vector2(32,417),line,IVORY,14)
 	h.draw_set_transform(Vector2.ZERO)
 
 

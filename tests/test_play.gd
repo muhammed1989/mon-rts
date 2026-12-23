@@ -46,6 +46,16 @@ func run() -> void:
 	mouse(MOUSE_BUTTON_LEFT,p,true)
 	mouse(MOUSE_BUTTON_LEFT,p,false)
 	check(game.selection == [0],"Clic")
+	var guard: Dictionary = game.world.units[0]
+	check(game.unit_at(game.shown(0)-Vector2(0,16)) == 0,"Survol du soldat")
+	check("Infanterie" in game.unit_title(guard) and "100/100 PV" in game.unit_stats(guard),"Fiche du soldat")
+	for kind in game.world.CORPS + ["worker","next_age"]:
+		check(game.icons.images.has(kind),"Portrait "+kind)
+	var artillery: String = " ".join(game.details("engine"))
+	check("Foudre de bronze" in artillery and "65 bois + 45 or" in artillery and "Âge 4 requis" in artillery,"Infobulle de siège")
+	check("Construire la ferme" in game.details("age2"),"Prérequis de passage d’âge")
+	for tech in game.world.TECH:
+		check(game.cost(tech) in " ".join(game.details(tech)),"Coût de "+tech)
 	mouse(MOUSE_BUTTON_LEFT,p-Vector2(24,30),true)
 	mouse(MOUSE_BUTTON_LEFT,p+Vector2(306,216),false)
 	check(game.selection.size() == 12,"Rectangle")
@@ -124,6 +134,8 @@ func run() -> void:
 	mouse(MOUSE_BUTTON_LEFT,dest,false)
 	game._process(20.0)
 	check(game.world.capacity == 23,"Construction")
+	var house: Vector2i = game.world.finished("house")
+	check(game.building_click((Vector2(house)+Vector2.ONE)*game.S) and game.inspected == house,"Inspection de la maison")
 	key(KEY_R)
 	game._process(5.0)
 	check(game.world.population() == 17,"Recrutement")
@@ -182,6 +194,7 @@ func run() -> void:
 	check(game.selection.size() == 13,"Archer formé")
 	key(KEY_E)
 	var tower: int = game.world.camps[0]
+	check("Ennemi" in game.unit_title(game.world.units[tower]),"Identification du camp ennemi")
 	var aim_tower: Vector2 = game.field.position + (game.shown(tower)-Vector2(0,58))*game.zoom
 	mouse(MOUSE_BUTTON_RIGHT,aim_tower,true)
 	mouse(MOUSE_BUTTON_RIGHT,aim_tower,false)
