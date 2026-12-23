@@ -4,12 +4,21 @@ Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur 
 
 ## M4 — Choisir une civilisation
 
+### Correctif M4 — Voix ottomanes et évolution du village
+
+1. Choisir les Turcs ottomans. Sélection, marche, attaque, chute de tour, construction et travail déclenchent des répliques adaptées. Une voix répond par groupe. Les variantes alternent et un nouvel ordre peut interrompre la réponse précédente.
+2. À la fin d’une tâche, un point d’exclamation indique chaque villageois libre. Une notification dure cinq secondes. Pendant ce délai, **I** ou **Sans tâche** sélectionne en priorité le nouveau villageois disponible, même quand un autre a repris le travail simultanément.
+3. Ouvrir la halle avec **H** et survoler le bouton de l’âge suivant. La liste montre les bâtiments à construire ou finir, les déficits exacts et la recherche éventuelle en cours.
+4. Les maisons existantes, les aperçus et les icônes évoluent avec l’âge. Le village commence par des huttes en terre et chaume, puis adopte le bois, les colombages à tuiles rouges et enfin la pierre à étage avec ardoises.
+
+Le champ `voices` du fichier ottoman active la banque `assets/audio/sancak.wav`. Conserver son import PCM mono 48 kHz, 16 bits, sans découpe ni compression. Les positions et longueurs de `data/sancak.json` sont en octets. Les correspondances de `src/game_audio.gd` restent indépendantes de la simulation. Les actions absentes du jeu, dont la navigation et la chasse, gardent leurs répliques en réserve.
+
 ### Correctif M4 — Rythme du village, commandes et ambiance sonore
 
 1. Cliquer sur un villageois pour afficher les miniatures. Passer directement sur une icône pour construire. Éloigner la souris referme cette fenêtre. **+ Construire** permet aussi une ouverture manuelle.
-2. Le bouton **Sans tâche** indique les villageois arrêtés sans travail. Un clic ou la touche **I** sélectionne le suivant et recentre la caméra. Une cloche signale une augmentation du nombre de villageois disponibles, au maximum toutes les six secondes.
+2. Le bouton **Sans tâche** indique les villageois arrêtés sans travail. Un clic ou la touche **I** sélectionne le suivant et recentre la caméra. Une cloche signale les nouveaux villageois libres, au maximum toutes les six secondes.
 3. La caméra relit la position du pointeur sur les compteurs à chaque image, même sans mouvement de souris.
-4. **F2** coupe ou reprend la musique. **F3** commande les bruitages de marche, chantier et disponibilité. La lecture reste dans la présentation. Les voix ne sont pas incluses.
+4. **F2** coupe ou reprend la musique. **F3** commande les voix et les bruitages de marche, chantier et disponibilité. La lecture reste dans la présentation.
 5. Les valeurs entières de `yield_per_100_seconds` dans `data/economie.json` donnent la récolte pour 100 secondes de travail. Bois et ferme 65, baies 52, pierre 60, or 64. Ces valeurs s’inspirent des [cadences de référence](https://idletc.com/fundamentals) avec une accélération de jeu approximative. La simulation conserve les fractions entre les livraisons.
 
 ### Correctif M4 — Coupe automatique

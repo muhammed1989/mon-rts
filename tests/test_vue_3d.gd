@@ -42,5 +42,19 @@ func run() -> void:
 		push_error("Placement ou état de la simulation incorrect")
 		quit(3)
 		return
-	print("Projection, aperçu et indépendance du rendu 3D validés")
+	var house := Vector2i(16,21)
+	game.world.add_site(house,"house",0)
+	var silhouettes := []
+	for age in range(1,5):
+		game.world.age = age
+		game.stage.sync(game)
+		var home: Dictionary = game.stage.buildings[house]
+		var count := 0
+		for mesh in home.model.meshes.values():
+			count += mesh.instance_count
+		if home.age != age or count in silhouettes:
+			quit(4)
+			return
+		silhouettes.append(count)
+	print("Projection, aperçu et quatre maisons validés")
 	quit(0)

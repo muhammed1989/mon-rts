@@ -137,6 +137,11 @@ func run() -> void:
 	mouse(MOUSE_BUTTON_LEFT,hall,true)
 	mouse(MOUSE_BUTTON_LEFT,hall,false)
 	check(game.menu and game.hall_open and not game.world.can_advance(),"Halle bloquée")
+	var saved := int(game.world.stock.food)
+	game.world.stock.food = 39
+	var waiting: Array = game.age_requirements()
+	check(waiting.has("Construire la ferme") and waiting.has("Construire la caserne") and waiting.has("Nourriture manquante  •  51"),"Manques exacts")
+	game.world.stock.food = saved
 	for index in [1,2]:
 		key(KEY_V)
 		open_palette()
@@ -150,6 +155,7 @@ func run() -> void:
 		check(game.mode == "","Pose "+str(index))
 		game._process(15.0)
 	check(game.world.can_advance(),"Bâtiments achevés")
+	check(game.age_requirements().is_empty(),"Passage prêt")
 	mouse(MOUSE_BUTTON_LEFT,hall,true)
 	mouse(MOUSE_BUTTON_LEFT,hall,false)
 	var age_button: Vector2 = game.AGE_BOX.get_center()*game.UI_SCALE
@@ -190,7 +196,16 @@ func run() -> void:
 	check(not game.world.deposits.has(bush),"Épuisement des baies")
 	check(not game.stage.land.deposit_parts.has(bush),"Disparition graphique du buisson")
 	check(not game.world.idle_workers().has(12),"Villageois mort exclu")
+	game.world.order([13],Vector2i(16,21))
+	game._process(0.1)
+	var before: int = game.idle_ids.size()
+	var other: int = game.idle_ids[0]
+	game.world.order([other],Vector2i(16,25))
+	game.world.order([13],game.world.units[13].next)
+	game._process(0.4)
+	check(game.idle_ids.size() == before and game.recent_idle == 13 and game.idle_alert > 0,"Nouvel inactif à effectif constant")
 	key(KEY_I)
+	check(game.selection == [13],"Priorité au dernier villageois libre")
 	check(game.selection.size() == 1 and game.selection[0] in game.world.idle_workers(),"Villageois sans tâche")
 	var chosen: int = game.selection[0]
 	mouse(MOUSE_BUTTON_LEFT,game.IDLE_BUTTON.get_center(),true)

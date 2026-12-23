@@ -1,0 +1,602 @@
+{
+	"koylu_01": {
+		"start": 0,
+		"length": 94080,
+		"text": "Buyur beyim?"
+	},
+	"koylu_02": {
+		"start": 94080,
+		"length": 96000,
+		"text": "İş mi var?"
+	},
+	"koylu_03": {
+		"start": 190080,
+		"length": 87360,
+		"text": "Yaparım."
+	},
+	"koylu_04": {
+		"start": 277440,
+		"length": 90240,
+		"text": "Vardım say."
+	},
+	"koylu_05": {
+		"start": 367680,
+		"length": 104640,
+		"text": "Oduncuyum."
+	},
+	"koylu_06": {
+		"start": 472320,
+		"length": 112320,
+		"text": "Baltam keskin."
+	},
+	"koylu_07": {
+		"start": 584640,
+		"length": 150720,
+		"text": "Şu meşeyi devireyim."
+	},
+	"koylu_08": {
+		"start": 735360,
+		"length": 107520,
+		"text": "Madenciyim."
+	},
+	"koylu_09": {
+		"start": 842880,
+		"length": 161280,
+		"text": "Altın damarını buldum!"
+	},
+	"koylu_10": {
+		"start": 1004160,
+		"length": 95040,
+		"text": "Taş kırarım."
+	},
+	"koylu_11": {
+		"start": 1099200,
+		"length": 127680,
+		"text": "Temeli atarım."
+	},
+	"koylu_12": {
+		"start": 1226880,
+		"length": 140160,
+		"text": "Duvarı örerim."
+	},
+	"koylu_13": {
+		"start": 1367040,
+		"length": 154560,
+		"text": "Çatıyı onarırım."
+	},
+	"koylu_14": {
+		"start": 1521600,
+		"length": 120960,
+		"text": "Tarlaya giderim."
+	},
+	"koylu_15": {
+		"start": 1642560,
+		"length": 119040,
+		"text": "Av peşindeyim."
+	},
+	"koylu_16": {
+		"start": 1761600,
+		"length": 139200,
+		"text": "Ağları atarım."
+	},
+	"koylu_17": {
+		"start": 1900800,
+		"length": 117120,
+		"text": "Sürüyü güderim."
+	},
+	"koylu_18": {
+		"start": 2017920,
+		"length": 106560,
+		"text": "Yüküm tamam."
+	},
+	"koylu_19": {
+		"start": 2124480,
+		"length": 101760,
+		"text": "Bitti bu iş!"
+	},
+	"koylu_20": {
+		"start": 2226240,
+		"length": 113280,
+		"text": "Köye baskın var!"
+	},
+	"koylu_kadin_01": {
+		"start": 2339520,
+		"length": 90240,
+		"text": "Dinliyorum."
+	},
+	"koylu_kadin_02": {
+		"start": 2429760,
+		"length": 79680,
+		"text": "Ne gerek?"
+	},
+	"koylu_kadin_03": {
+		"start": 2509440,
+		"length": 85440,
+		"text": "Hallederiz."
+	},
+	"koylu_kadin_04": {
+		"start": 2594880,
+		"length": 112320,
+		"text": "Hemen giderim."
+	},
+	"koylu_kadin_05": {
+		"start": 2707200,
+		"length": 143040,
+		"text": "Oduna giderim."
+	},
+	"koylu_kadin_06": {
+		"start": 2850240,
+		"length": 144000,
+		"text": "Çalı çırpı toplarım."
+	},
+	"koylu_kadin_07": {
+		"start": 2994240,
+		"length": 107520,
+		"text": "Kazmayı ver."
+	},
+	"koylu_kadin_08": {
+		"start": 3101760,
+		"length": 130560,
+		"text": "Altın çıkarırım."
+	},
+	"koylu_kadin_09": {
+		"start": 3232320,
+		"length": 113280,
+		"text": "Taş taşırım."
+	},
+	"koylu_kadin_10": {
+		"start": 3345600,
+		"length": 131520,
+		"text": "Evi ben kurarım."
+	},
+	"koylu_kadin_11": {
+		"start": 3477120,
+		"length": 113280,
+		"text": "Onarırım."
+	},
+	"koylu_kadin_12": {
+		"start": 3590400,
+		"length": 109440,
+		"text": "Tohum bende."
+	},
+	"koylu_kadin_13": {
+		"start": 3699840,
+		"length": 125760,
+		"text": "Ekin biçerim."
+	},
+	"koylu_kadin_14": {
+		"start": 3825600,
+		"length": 125760,
+		"text": "Yemiş toplarım."
+	},
+	"koylu_kadin_15": {
+		"start": 3951360,
+		"length": 127680,
+		"text": "Koyunlar bende."
+	},
+	"koylu_kadin_16": {
+		"start": 4079040,
+		"length": 124800,
+		"text": "İzini buldum."
+	},
+	"koylu_kadin_17": {
+		"start": 4203840,
+		"length": 132480,
+		"text": "Balığa çıktım."
+	},
+	"koylu_kadin_18": {
+		"start": 4336320,
+		"length": 144000,
+		"text": "Ambara götürürüm."
+	},
+	"koylu_kadin_19": {
+		"start": 4480320,
+		"length": 126720,
+		"text": "Bereket versin!"
+	},
+	"koylu_kadin_20": {
+		"start": 4607040,
+		"length": 126720,
+		"text": "Çabuk, içeri!"
+	},
+	"piyade_01": {
+		"start": 4733760,
+		"length": 81600,
+		"text": "Hazırım!"
+	},
+	"piyade_02": {
+		"start": 4815360,
+		"length": 104640,
+		"text": "Emrin nedir?"
+	},
+	"piyade_03": {
+		"start": 4920000,
+		"length": 107520,
+		"text": "Başüstüne!"
+	},
+	"piyade_04": {
+		"start": 5027520,
+		"length": 90240,
+		"text": "İlerlerim!"
+	},
+	"piyade_05": {
+		"start": 5117760,
+		"length": 88320,
+		"text": "Saf tutun!"
+	},
+	"piyade_06": {
+		"start": 5206080,
+		"length": 114240,
+		"text": "Kalkan kaldır!"
+	},
+	"piyade_07": {
+		"start": 5320320,
+		"length": 120960,
+		"text": "Mızraklar öne!"
+	},
+	"piyade_08": {
+		"start": 5441280,
+		"length": 86400,
+		"text": "Yol açın!"
+	},
+	"piyade_09": {
+		"start": 5527680,
+		"length": 60480,
+		"text": "Hücum!"
+	},
+	"piyade_10": {
+		"start": 5588160,
+		"length": 96960,
+		"text": "Vurun bre!"
+	},
+	"piyade_11": {
+		"start": 5685120,
+		"length": 98880,
+		"text": "Geçit vermem!"
+	},
+	"piyade_12": {
+		"start": 5784000,
+		"length": 101760,
+		"text": "Burayı tutarım."
+	},
+	"piyade_13": {
+		"start": 5885760,
+		"length": 115200,
+		"text": "Nöbet bende."
+	},
+	"piyade_14": {
+		"start": 6000960,
+		"length": 115200,
+		"text": "Peşimden gelin!"
+	},
+	"piyade_15": {
+		"start": 6116160,
+		"length": 110400,
+		"text": "Geri çekilin!"
+	},
+	"piyade_16": {
+		"start": 6226560,
+		"length": 98880,
+		"text": "Kaleye girin!"
+	},
+	"piyade_17": {
+		"start": 6325440,
+		"length": 96960,
+		"text": "Kapıyı kırın!"
+	},
+	"piyade_18": {
+		"start": 6422400,
+		"length": 100800,
+		"text": "Meydan bizim!"
+	},
+	"piyade_19": {
+		"start": 6523200,
+		"length": 126720,
+		"text": "Daha ayaktayım!"
+	},
+	"piyade_20": {
+		"start": 6649920,
+		"length": 124800,
+		"text": "Sancağı koruyun!"
+	},
+	"okcu_01": {
+		"start": 6774720,
+		"length": 103680,
+		"text": "Okum hazır."
+	},
+	"okcu_02": {
+		"start": 6878400,
+		"length": 120000,
+		"text": "Hedef neresi?"
+	},
+	"okcu_03": {
+		"start": 6998400,
+		"length": 90240,
+		"text": "Gördüm."
+	},
+	"okcu_04": {
+		"start": 7088640,
+		"length": 130560,
+		"text": "Tepeye çıkıyorum."
+	},
+	"okcu_05": {
+		"start": 7219200,
+		"length": 96000,
+		"text": "Sessizce."
+	},
+	"okcu_06": {
+		"start": 7315200,
+		"length": 131520,
+		"text": "Yayları gerin!"
+	},
+	"okcu_07": {
+		"start": 7446720,
+		"length": 92160,
+		"text": "Nişan al!"
+	},
+	"okcu_08": {
+		"start": 7538880,
+		"length": 88320,
+		"text": "Salın!"
+	},
+	"okcu_09": {
+		"start": 7627200,
+		"length": 100800,
+		"text": "Tam isabet!"
+	},
+	"okcu_10": {
+		"start": 7728000,
+		"length": 131520,
+		"text": "Menzil dışında."
+	},
+	"okcu_11": {
+		"start": 7859520,
+		"length": 118080,
+		"text": "Bir adım daha."
+	},
+	"okcu_12": {
+		"start": 7977600,
+		"length": 119040,
+		"text": "Sizi kollarım."
+	},
+	"okcu_13": {
+		"start": 8096640,
+		"length": 125760,
+		"text": "Pusuya yatın."
+	},
+	"okcu_14": {
+		"start": 8222400,
+		"length": 134400,
+		"text": "Atlılar geliyor!"
+	},
+	"okcu_15": {
+		"start": 8356800,
+		"length": 102720,
+		"text": "Kanada geçin!"
+	},
+	"okcu_16": {
+		"start": 8459520,
+		"length": 98880,
+		"text": "Siper alın!"
+	},
+	"okcu_17": {
+		"start": 8558400,
+		"length": 122880,
+		"text": "Okum tükendi!"
+	},
+	"okcu_18": {
+		"start": 8681280,
+		"length": 113280,
+		"text": "Mevzideyim."
+	},
+	"okcu_19": {
+		"start": 8794560,
+		"length": 121920,
+		"text": "Düşman kaçıyor!"
+	},
+	"okcu_20": {
+		"start": 8916480,
+		"length": 138240,
+		"text": "İzlerini sürerim."
+	},
+	"sipahi_01": {
+		"start": 9054720,
+		"length": 92160,
+		"text": "Atım hazır!"
+	},
+	"sipahi_02": {
+		"start": 9146880,
+		"length": 122880,
+		"text": "Buyur komutanım!"
+	},
+	"sipahi_03": {
+		"start": 9269760,
+		"length": 113280,
+		"text": "Dizgin bende."
+	},
+	"sipahi_04": {
+		"start": 9383040,
+		"length": 89280,
+		"text": "Dörtnala!"
+	},
+	"sipahi_05": {
+		"start": 9472320,
+		"length": 43200,
+		"text": "Deh!"
+	},
+	"sipahi_06": {
+		"start": 9515520,
+		"length": 117120,
+		"text": "Önden giderim."
+	},
+	"sipahi_07": {
+		"start": 9632640,
+		"length": 85440,
+		"text": "Yol temiz."
+	},
+	"sipahi_08": {
+		"start": 9718080,
+		"length": 103680,
+		"text": "Toz kalkıyor!"
+	},
+	"sipahi_09": {
+		"start": 9821760,
+		"length": 122880,
+		"text": "Düşman göründü!"
+	},
+	"sipahi_10": {
+		"start": 9944640,
+		"length": 101760,
+		"text": "Sağdan sarın!"
+	},
+	"sipahi_11": {
+		"start": 10046400,
+		"length": 113280,
+		"text": "Soldan dolanın!"
+	},
+	"sipahi_12": {
+		"start": 10159680,
+		"length": 107520,
+		"text": "Mahmuz vurun!"
+	},
+	"sipahi_13": {
+		"start": 10267200,
+		"length": 124800,
+		"text": "Yarın safları!"
+	},
+	"sipahi_14": {
+		"start": 10392000,
+		"length": 91200,
+		"text": "Ardımdan!"
+	},
+	"sipahi_15": {
+		"start": 10483200,
+		"length": 71040,
+		"text": "Kılıç çek!"
+	},
+	"sipahi_16": {
+		"start": 10554240,
+		"length": 125760,
+		"text": "Kervanı korurum."
+	},
+	"sipahi_17": {
+		"start": 10680000,
+		"length": 117120,
+		"text": "Köprü tutuldu!"
+	},
+	"sipahi_18": {
+		"start": 10797120,
+		"length": 66240,
+		"text": "Dönün!"
+	},
+	"sipahi_19": {
+		"start": 10863360,
+		"length": 90240,
+		"text": "Toplanın!"
+	},
+	"sipahi_20": {
+		"start": 10953600,
+		"length": 97920,
+		"text": "Zafer bizim!"
+	},
+	"reis_01": {
+		"start": 11051520,
+		"length": 76800,
+		"text": "Dinlerim."
+	},
+	"reis_02": {
+		"start": 11128320,
+		"length": 116160,
+		"text": "Ferman senindir."
+	},
+	"reis_03": {
+		"start": 11244480,
+		"length": 82560,
+		"text": "Demir alın!"
+	},
+	"reis_04": {
+		"start": 11327040,
+		"length": 101760,
+		"text": "Yelken açın!"
+	},
+	"reis_05": {
+		"start": 11428800,
+		"length": 106560,
+		"text": "Kıyıya yanaş!"
+	},
+	"reis_06": {
+		"start": 11535360,
+		"length": 92160,
+		"text": "Kürek çekin!"
+	},
+	"reis_07": {
+		"start": 11627520,
+		"length": 110400,
+		"text": "Yükü indirin!"
+	},
+	"reis_08": {
+		"start": 11737920,
+		"length": 97920,
+		"text": "Pazara gidin."
+	},
+	"reis_09": {
+		"start": 11835840,
+		"length": 131520,
+		"text": "Kervan yola çıktı."
+	},
+	"reis_10": {
+		"start": 11967360,
+		"length": 109440,
+		"text": "Altın geldi."
+	},
+	"reis_11": {
+		"start": 12076800,
+		"length": 113280,
+		"text": "Şifa bulasın."
+	},
+	"reis_12": {
+		"start": 12190080,
+		"length": 120960,
+		"text": "Yaraları sarın."
+	},
+	"reis_13": {
+		"start": 12311040,
+		"length": 123840,
+		"text": "Emanet bende."
+	},
+	"reis_14": {
+		"start": 12434880,
+		"length": 123840,
+		"text": "Hakka çağırırım."
+	},
+	"reis_15": {
+		"start": 12558720,
+		"length": 110400,
+		"text": "Topları kurun!"
+	},
+	"reis_16": {
+		"start": 12669120,
+		"length": 123840,
+		"text": "Fitili ateşle!"
+	},
+	"reis_17": {
+		"start": 12792960,
+		"length": 124800,
+		"text": "Surlar yıkıldı!"
+	},
+	"reis_18": {
+		"start": 12917760,
+		"length": 127680,
+		"text": "Koçbaşını sürün!"
+	},
+	"reis_19": {
+		"start": 13045440,
+		"length": 137280,
+		"text": "Kuşatma başladı!"
+	},
+	"reis_20": {
+		"start": 13182720,
+		"length": 115200,
+		"text": "Hisar bizimdir!"
+	}
+}

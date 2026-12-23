@@ -22,4 +22,6 @@ M4 réutilise le paysage original du jeu. Les écussons, les variantes des troup
 
 ## Audio M4
 
-Les quatre WAV de `assets/audio/` ont été générés pour ce projet avec Sound d’OpenAI. Les [conditions d’utilisation d’OpenAI](https://openai.com/policies/terms-of-use/) s’appliquent aux générations. Aucune licence tierce de banque sonore ni licence Creative Commons revendiquée. Le morceau instrumental `village.wav` a été raccordé pour tourner en boucle. Les effets `marche.wav`, `chantier.wav` et `cloche.wav` ont été séparés et adoucis aux extrémités.
+La musique et les trois bruitages de `assets/audio/` ont été générés pour ce projet avec Sound d’OpenAI. Les [conditions d’utilisation d’OpenAI](https://openai.com/policies/terms-of-use/) s’appliquent aux générations. Aucune licence tierce de banque sonore ni licence Creative Commons revendiquée. Le morceau instrumental `village.wav` a été raccordé pour tourner en boucle. Les effets `marche.wav`, `chantier.wav` et `cloche.wav` ont été séparés et adoucis aux extrémités.
+
+Le producteur a fourni `Sancak_TR_120.zip` pour intégration au jeu. Les 120 WAV ont été réunis sans réencodage des échantillons dans `assets/audio/sancak.wav`. Le catalogue `data/sancak.json` reprend les répliques de `Sancak_Replikleri.csv`. Aucune licence de redistribution distincte n’a été fournie avec l’archive. Vérifier les droits avant diffusion publique.

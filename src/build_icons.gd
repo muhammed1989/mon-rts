@@ -38,8 +38,9 @@ func refresh(world) -> void:
 		camera.environment.ambient_light_color = Color.WHITE
 		camera.environment.ambient_light_energy = 0.55
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-		camera.size = 3.55 if key in ["manor","barracks"] else 3.14
+		var tall: bool = key == "manor" or (key == "house" and world.age == 4)
+		camera.size = 3.55 if tall or key == "barracks" else 3.14
 		camera.rotation.x = -0.51
-		camera.position = camera.basis.z*10+Vector3.UP*(0.2 if key == "farm" else (1.24 if key == "manor" else 0.9))
+		camera.position = camera.basis.z*10+Vector3.UP*(0.2 if key == "farm" else (1.24 if tall else 0.9))
 		vp.add_child(camera)
 		images[key] = vp.get_texture()

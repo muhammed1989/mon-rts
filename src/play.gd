@@ -25,6 +25,10 @@ const IDLE_BUTTON := Rect2(629,71,165,28)
 const RESOURCE_BAR := Rect2(158,36,637,30)
 var idle_ids := []
 var last_idle := -1
+var idle_alert := 0.0
+var recent_idle := -1
+var idle_message := ""
+var victories := 0
 var palette_auto := false
 var palette_origin := Vector2.ZERO
 var palette_open := false
@@ -132,6 +136,42 @@ func progress_bar(h: Control, rect: Rect2, left: int, total: int) -> void:
 	h.draw_rect(bar,Color("65d9ad"))
 
 
+func age_requirements() -> Array[String]:
+	var lines: Array[String] = []
+	if world.age >= 4:
+		return lines
+	var key := "age"+str(world.age+1)
+	if world.research == key:
+		lines.append("Passage en cours • %d s" % ((world.study_left+19)/20))
+		return lines
+	for kind in ["farm","barracks"]:
+		if world.finished(kind) == world.NONE:
+			var started := world.sites.values().any(func(s): return s.kind == kind)
+			lines.append(("Terminer la " if started else "Construire la ")+world.rules[kind].name.to_lower())
+	for resource in world.rules[key].cost:
+		var deficit := int(world.rules[key].cost[resource])-int(world.stock[resource])
+		if deficit > 0:
+			lines.append("%s manquant%s  •  %d" % [names[resource],"e" if resource in ["food","stone"] else "",deficit])
+	if world.research != "":
+		lines.append("Attendre la fin de la recherche")
+	return lines
+
+
+func draw_age_hint(h: Control) -> void:
+	if not hall_open or world.age >= 4 or not AGE_BOX.has_point(cursor/UI_SCALE):
+		return
+	var lines := age_requirements()
+	var pos := Vector2(PANEL.end.x+10,AGE_BOX.position.y)
+	var box := Rect2(pos,Vector2(314,55+28*maxi(1,lines.size())))
+	h.draw_rect(box,INK)
+	h.draw_rect(box,GOLD,false,2)
+	label(h,pos+Vector2(14,29),"Passage à l’âge %d" % (world.age+1),GOLD,20)
+	if lines.is_empty():
+		label(h,pos+Vector2(14,60),"Tout est prêt • Clique pour lancer",Color("a5efbb"),16)
+	for i in lines.size():
+		label(h,pos+Vector2(14,60+28*i),lines[i],IVORY,17)
+
+
 func draw_hall(h: Control) -> void:
 	label(h,Vector2(32,161),"Halle • Âge %d" % world.age,IVORY,19)
 	label(h,Vector2(32,196),world.studies["age"+str(world.age)].name,GOLD,18)
@@ -216,6 +256,7 @@ func _notification(what: int) -> void:
 
 func start_game(nation: Dictionary) -> void:
 	world = Battle.new(1777,nation)
+	sound.configure(nation)
 	idle_ids = world.idle_workers()
 	icons = Icons.new()
 	stage = Stage.new()
@@ -315,10 +356,20 @@ func _process(delta: float) -> void:
 		accumulator -= 1.0
 	countdown -= delta
 	selection = selection.filter(world.owned)
+	idle_alert = maxf(0,idle_alert-delta)
 	var now_idle := world.idle_workers()
-	if now_idle.size() > idle_ids.size():
+	var available := now_idle.filter(func(id): return id not in idle_ids)
+	if not available.is_empty():
+		idle_alert = 5.0
+		idle_message = "Villageois disponible" if available.size() == 1 else "%d villageois disponibles" % available.size()
+		last_idle = -1
+		recent_idle = available[0]
 		sound.cue("cloche")
+		sound.reply(world,available,"done")
 	idle_ids = now_idle
+	if world.conquered() > victories:
+		victories = world.conquered()
+		sound.reply(world,world.troops(),"victory")
 	if palette_auto and palette_open and not palette_area().has_point(cursor):
 		palette_open = false
 	if resource_count != world.deposits.size():
@@ -357,6 +408,8 @@ func pick(a: Vector2, b: Vector2, additive: bool) -> void:
 			selection.append(closest)
 		if selection == [closest] and can_build():
 			open_worker_palette()
+	if not selection.is_empty():
+		sound.reply(world,selection,"select")
 
 
 func open_worker_palette() -> void:
@@ -374,8 +427,13 @@ func focus_idle() -> void:
 	if idle_ids.is_empty():
 		say("Tous les villageois sont occupés")
 		return
-	last_idle = idle_ids[(idle_ids.find(last_idle)+1)%idle_ids.size()]
+	if idle_alert > 0 and recent_idle in idle_ids:
+		last_idle = recent_idle
+	else:
+		last_idle = idle_ids[(idle_ids.find(last_idle)+1)%idle_ids.size()]
 	selection = [last_idle]
+	sound.reply(world,selection,"select")
+	idle_alert = 0
 	menu = false
 	mode = ""
 	palette_open = false
@@ -430,6 +488,7 @@ func _input(e: InputEvent) -> void:
 			KEY_T:
 				mode = ""
 				selection = world.troops()
+				sound.reply(world,selection,"select")
 				menu = false
 	if help.visible:
 		return
@@ -473,6 +532,7 @@ func _input(e: InputEvent) -> void:
 					return
 				if TROOP_BUTTON.has_point(cursor):
 					selection = world.troops()
+					sound.reply(world,selection,"select")
 					menu = false
 					mode = ""
 					return
@@ -495,6 +555,7 @@ func _input(e: InputEvent) -> void:
 				palette_open = false
 				if mode != "" and not on_map:
 					if world.build(selection,Vector2i((p/S).floor()),mode):
+						sound.reply(world,world.workers(selection),mode if mode in ["house","farm"] else "build")
 						mode = ""
 						sound.cue("chantier")
 					say(world.message)
@@ -530,10 +591,21 @@ func _input(e: InputEvent) -> void:
 					targets = world.assault(selection,enemy)
 					if not targets.is_empty():
 						sound.cue("marche")
+						sound.reply(world,selection.filter(func(id): return not world.units[id].has("worker")),"attack")
 					say("Assaut lancé" if not targets.is_empty() else "Sélectionne les soldats avec T")
 					flash = 1.1
 					return
 				targets = world.assign(selection,point)
+				var crew := world.workers(selection)
+				var site: Vector2i = world.footprint.get(point,point)
+				if not crew.is_empty() and not world.source(site).is_empty():
+					sound.reply(world,crew,"farm" if world.sites.has(site) else world.source(site))
+				elif not crew.is_empty() and world.sites.has(site) and world.sites[site].left > 0:
+					sound.reply(world,crew,"build")
+				elif not targets.is_empty():
+					sound.reply(world,selection,"move")
+				elif not crew.is_empty() and world.units[crew[0]].drop == site:
+					sound.reply(world,crew,"deliver")
 				if not targets.is_empty() and selection.any(func(id): return not world.units[id].has("worker")):
 					sound.cue("marche")
 				if world.deposits.has(point):
@@ -671,6 +743,7 @@ func command(i: int) -> void:
 	match i:
 		0:
 			selection = world.workers(range(world.units.size()))
+			sound.reply(world,selection,"select")
 		1,2,5,6:
 			if world.workers(selection).is_empty():
 				selection = world.workers(range(world.units.size()))
@@ -802,10 +875,19 @@ func over_ui(pos: Vector2) -> bool:
 
 func economy_hud(h: Control) -> void:
 	if not idle_ids.is_empty():
-		h.draw_rect(IDLE_BUTTON,INK)
 		var pulse := 0.5+0.5*sin(world.tick*0.22)
-		h.draw_circle(IDLE_BUTTON.position+Vector2(12,14),4,Color("d77732").lerp(IVORY,pulse))
-		label(h,IDLE_BUTTON.position+Vector2(23,19),"I   Sans tâche  •  %d" % idle_ids.size(),GOLD,13)
+		for id in idle_ids:
+			var top := field.position+shown(id)*zoom+Vector2(14*zoom+7,-40*zoom-5-3*pulse)
+			if top.y < 117 or mini_rect().grow(10).has_point(top):
+				continue
+			h.draw_circle(top,10,INK)
+			h.draw_arc(top,10,0,TAU,24,GOLD,1.5,true)
+			label(h,top+Vector2(-3,6),"!",GOLD,16)
+		h.draw_rect(IDLE_BUTTON,Color("823718").lerp(Color("ac541d"),pulse))
+		label(h,IDLE_BUTTON.position+Vector2(10,19),"!   Sans tâche  •  %d   [I]" % idle_ids.size(),IVORY,13)
+		if idle_alert > 0:
+			h.draw_rect(Rect2(629,103,238,32),INK)
+			label(h,Vector2(640,125),idle_message,GOLD,15)
 	for i in world.jobs:
 		var u: Dictionary = world.units[i]
 		var p: Vector2i = world.jobs[i]
@@ -964,6 +1046,7 @@ func draw_orders(h: Control) -> void:
 	if not hall_open and not world.recruits.is_empty() and world.muster_points[0] == barracks:
 		line = "%s • %d s • %d en file" % [world.rules[world.recruits[0]].name,(world.training+19)/20,world.recruits.size()]
 	label(h,Vector2(32,557),line,IVORY,14)
+	draw_age_hint(h)
 	h.draw_set_transform(Vector2.ZERO)
 
 

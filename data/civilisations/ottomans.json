@@ -1,5 +1,6 @@
 {
 	"name": "Turcs ottomans",
+	"voices": "sancak",
 	"color": "17a496",
 	"bonus": {
 		"gold": 40,

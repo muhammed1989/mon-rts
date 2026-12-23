@@ -49,10 +49,64 @@ func timber_house(kind: String, age: int) -> void:
 		part("drum",Vector3(0.58,0.57,1.16),Vector3(0.19,0.09,0.19),SUN,Vector3(PI/2,0,0))
 
 
+func thatched_hut() -> void:
+	# Clayonnage circulaire, bottes de chaume étagées et liens du faîtage.
+	part("drum",Vector3(0,0.31,0),Vector3(1.47,0.62,1.47),Color("b8793e"))
+	for i in 12:
+		var a := TAU*i/12.0
+		part("drum",Vector3(sin(a)*0.71,0.32,cos(a)*0.71),Vector3(0.083,0.66,0.083),TIMBER)
+	for i in 4:
+		var w := 2.03-0.39*i
+		part("cone",Vector3(0,1.02+i*0.115,0),Vector3(w,1.09-i*0.16,w),
+			Color("c18a32").lightened(i*0.11))
+	for i in 24:
+		var a := TAU*i/24.0
+		var axis := Vector3(sin(a),0,cos(a))
+		part("drum",axis*0.82+Vector3.UP*(0.62+0.016*(i%3)),Vector3(0.082,0.52,0.082),
+			Color("e1ac50").lightened((i%3)*0.09),Vector3(-0.74,a,0))
+	part("coat",Vector3(0,1.65,0),Vector3(0.29,0.32,0.29),Color("f7ca70"))
+	part("drum",Vector3(0,1.58,0),Vector3(0.29,0.062,0.29),TIMBER)
+	box(Vector3(0,0.28,0.75),Vector3(0.42,0.55,0.06),Color("392617"))
+	for s in [-1,1]:
+		box(Vector3(s*0.245,0.3,0.79),Vector3(0.075,0.61,0.1),TIMBER)
+	box(Vector3(0,0.62,0.84),Vector3(0.71,0.09,0.26),TIMBER)
+
+
+func town_house() -> void:
+	var limestone := Color("e6cfaa")
+	var slate := Color("394961")
+	box(Vector3(0,0.81,0),Vector3(1.61,1.62,1.42),limestone)
+	for y in [0.12,0.89,1.59]:
+		box(Vector3(0,y,0),Vector3(1.74,0.12,1.54),Color("a48670"))
+	for side in [-1,1]:
+		for i in 7:
+			box(Vector3(0.76*side,0.18+i*0.21,0.68),Vector3(0.18,0.17,0.16),PLASTER)
+		for y in [0.51,1.25]:
+			var x: float = side*0.48
+			box(Vector3(x,y,0.73),Vector3(0.29,0.42,0.05),IRON)
+			box(Vector3(x,y,0.77),Vector3(0.041,0.42,0.04),PLASTER)
+			box(Vector3(x,y,0.77),Vector3(0.29,0.048,0.04),PLASTER)
+			box(Vector3(x,y-0.24,0.78),Vector3(0.38,0.066,0.14),PLASTER)
+	box(Vector3(0,0.4,0.77),Vector3(0.39,0.78,0.08),TIMBER)
+	for i in 3:
+		var w := 1.99-0.48*i
+		part("roof",Vector3(0,2.01+0.12*i,0),Vector3(w,0.88-0.19*i,w*0.9),slate.lightened(0.06*i))
+	box(Vector3(0,1.76,0.65),Vector3(0.42,0.44,0.29),PLASTER)
+	box(Vector3(0,1.8,0.81),Vector3(0.21,0.24,0.05),IRON)
+	part("roof",Vector3(0,2.12,0.68),Vector3(0.62,0.33,0.57),slate)
+	for x in [-0.62,0.62]:
+		box(Vector3(x,2.06,-0.23),Vector3(0.23,0.86,0.23),Color("a64730"))
+		box(Vector3(x,2.5,-0.23),Vector3(0.3,0.1,0.3),PLASTER)
+
+
 func building(kind: String, age := 1) -> void:
 	at(Vector3.ZERO,-0.26)
 	box(Vector3(0,0.012,0),Vector3(1.86,0.036,2.1),Color("b69055"))
-	if kind == "dome":
+	if kind == "house" and age == 1:
+		thatched_hut()
+	elif kind == "house" and age >= 4:
+		town_house()
+	elif kind == "dome":
 		var jade := Color("158478")
 		box(Vector3(0,0.5,0),Vector3(1.7,1,1.66),PLASTER)
 		box(Vector3(0,1.04,0),Vector3(1.84,0.12,1.8),jade)

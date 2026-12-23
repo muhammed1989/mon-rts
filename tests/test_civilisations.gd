@@ -83,6 +83,24 @@ func run() -> void:
 			return
 		check(v.nation.id == nation.id,"Sélection")
 		game.command(0)
+		if nation.id == "ottomans":
+			check(game.sound.clips.size() == 120,"Catalogue turc")
+			var end := 0
+			for clip in game.sound.clips.values():
+				check(int(clip.start) == end and clip.length > 0,"Découpage des voix")
+				end += int(clip.length)
+			check(end == game.sound.samples.size(),"Banque PCM complète")
+			check(game.sound.last_line == "koylu_01","Sélection turque")
+			game.sound.reply(v,[13],"food")
+			check(game.sound.last_line == "koylu_kadin_14","Cueillette")
+			game.sound.reply(v,[0],"attack")
+			check(game.sound.last_line == "piyade_09","Attaque")
+			game.sound.toggle_effects()
+			game.sound.reply(v,[0],"move")
+			check(game.sound.last_line == "piyade_09","Voix désactivées")
+			game.sound.toggle_effects()
+		else:
+			check(game.sound.clips.is_empty() and game.sound.last_line.is_empty(),"Aucune voix turque côté français")
 		click(game.BUILD_BUTTON.get_center())
 		click(game.build_choice(7).get_center())
 		check(game.mode == "landmark","Miniature")
