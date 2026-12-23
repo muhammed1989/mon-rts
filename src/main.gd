@@ -111,5 +111,7 @@ func _draw() -> void:
 		_line("d’Ambre", 326, 90, PAPER)
 		_box(90, 361, 100, 3, GOLD)
 		_line("Stratégie en temps réel", 411, 26, PAPER)
+		_line("I    Villageois sans tâche", 461, 18, PAPER)
+		_line("F2    Musique      F3    Bruitages", 497, 18, PAPER)
 	_line("ENTRÉE    " + ("Retour" if credits else "Crédits"), 657, 20, GOLD)
 	_line("F1    Reprendre la marche", 691, 18, PAPER)

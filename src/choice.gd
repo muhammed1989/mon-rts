@@ -1,6 +1,7 @@
 extends "res://src/main.gd"
 
 signal chosen(nation: Dictionary)
+signal exit_requested
 const Nations = preload("res://src/simulation/civilisations.gd")
 const RESOURCES := {"food":"nourriture","wood":"bois","stone":"pierre","gold":"or"}
 var choices := Nations.catalog()
@@ -39,7 +40,7 @@ func _input(e: InputEvent) -> void:
 			KEY_2,KEY_KP_2: pick = 1
 			KEY_LEFT: turn = -1
 			KEY_RIGHT: turn = 1
-			KEY_ESCAPE: get_tree().quit()
+			KEY_ESCAPE: exit_requested.emit()
 	else:
 		return
 	get_viewport().set_input_as_handled()

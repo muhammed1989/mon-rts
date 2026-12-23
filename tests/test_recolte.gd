@@ -12,7 +12,7 @@ func logging_run() -> String:
 		v.reserves[tree] = 100
 	v.links.clear()
 	v.assign([12,13],trees[0])
-	for tick in 5000:
+	for tick in 11000:
 		v.advance()
 		var total: int = v.stock.wood-start+v.units[12].load+v.units[13].load
 		for tree in trees:
@@ -35,7 +35,7 @@ func _initialize() -> void:
 	var forest := Village.new()
 	forest.assign([12],Vector2i(15,15))
 	var first: Vector2i = forest.jobs[12]
-	for step in 2000:
+	for step in 5000:
 		forest.advance()
 	if forest.reserves.has(first) or forest.stock.wood <= 280 or not forest.jobs.has(12):
 		quit(10)
@@ -49,18 +49,19 @@ func _initialize() -> void:
 	for v in [a,b]:
 		for pair in [[Vector2i(15,15),Vector2i(15,14),100],[Vector2i(31,23),Vector2i(31,24),350],
 				[Vector2i(24,28),Vector2i(25,28),800]]:
-			for step in v.RATE:
+			for step in v.RATE*5:
 				v.harvest(13,pair[0])
-			if v.reserves[pair[0]] != pair[2]-4 or v.reserves[pair[1]] != pair[2]:
+			if v.reserves[pair[0]] != pair[2]-3 or v.reserves[pair[1]] != pair[2]:
 				quit(8)
 				return
+			v.units[13].work_ticks = 0
 			v.units[13].load = 0
 			v.units[13].cargo = ""
 		var bush := Vector2i(13,26)
 		var food: int = v.stock.food
 		v.assign([12],bush)
 		var carried := false
-		for i in 6000:
+		for i in 8000:
 			v.advance()
 			var u: Dictionary = v.units[12]
 			if u.drop == v.HALL and v.stock.food == food:

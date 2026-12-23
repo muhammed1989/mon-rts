@@ -58,6 +58,15 @@ func workers(ids: Array) -> Array:
 	return ids.filter(func(i): return units[i].has("worker") and units[i].get("hp",1) > 0)
 
 
+func idle_workers() -> Array:
+	var idle := []
+	for id in units.size():
+		var u := units[id]
+		if u.has("worker") and u.get("hp",1) > 0 and not jobs.has(id) and u.cell == u.next and u.cell == u.goal:
+			idle.append(id)
+	return idle
+
+
 func free_ground(p: Vector2i) -> bool:
 	if footprint.has(p):
 		var site: Dictionary = sites[footprint[p]]
@@ -358,14 +367,13 @@ func harvest(id: int,p: Vector2i) -> void:
 		else:
 			jobs.erase(id)
 		return
-	u.work_ticks += 1
-	if u.work_ticks < RATE:
+	# Cumul entier en centièmes d’unité par seconde, reste conservé entre livraisons.
+	var rate := int(rules.farm.yield_per_100_seconds if sites.has(p) else rules.worker.yield_per_100_seconds[kind])
+	u.work_ticks += rate
+	if u.work_ticks < RATE*100:
 		return
-	u.work_ticks = 0
-	var rate := int(rules.farm.yield_per_second if sites.has(p) else rules.worker.yield_per_second)
-	if kind == "food" and reserves.has(p):
-		rate = int(rules.worker.berry_rate)
-	var amount := mini(rate,int(rules.worker.capacity)-int(u.load))
+	var amount := mini(u.work_ticks/(RATE*100),int(rules.worker.capacity)-int(u.load))
+	u.work_ticks %= RATE*100
 	if reserves.has(p):
 		amount = mini(amount,reserves[p])
 		reserves[p] -= amount

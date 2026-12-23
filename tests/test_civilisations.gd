@@ -27,7 +27,7 @@ func simulate(nation: Dictionary) -> String:
 	check(v.finished("landmark") == place and v.capacity == (24 if france else 21),"Logement")
 	v.assign([12],Vector2i(13,26) if france else Vector2i(15,15))
 	var delivered := false
-	for i in 380:
+	for i in 750:
 		v.advance()
 		if v.units[12].drop == place:
 			delivered = true

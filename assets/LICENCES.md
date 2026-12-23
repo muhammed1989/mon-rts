@@ -2,7 +2,7 @@
 
 - Moteur [Godot](https://godotengine.org/license/) sous licence MIT. M0 utilise l’exécutable déjà installé. Avant de distribuer une version exportée, inclure les mentions du moteur et de ses dépendances selon le [guide des licences Godot](https://docs.godotengine.org/en/stable/about/complying_with_licenses.html).
 - [Git](https://git-scm.com/about/free-and-open-source) sous licence GPL v2, utilisé uniquement pour le développement.
-- L’illustration de l’accueil est originale. Le script `src/main.gd` la dessine avec des formes géométriques. Le texte utilise la police intégrée à Godot. Aucune image, police externe, musique ou piste audio n’a été importée.
+- L’illustration de l’accueil est originale. Le script `src/main.gd` la dessine avec des formes géométriques. Le texte utilise la police intégrée à Godot.
 
 Pour toute nouvelle ressource externe, indiquer son chemin, son auteur, son origine, sa licence et les modifications effectuées.
 
@@ -19,3 +19,7 @@ La halle à beffroi, le moulin et les pictogrammes de récolte sont dessinés pa
 La scierie, le dépôt minier et le manoir sont créés par le jeu. Les miniatures de construction sont des vues des modèles 3D générées localement par Godot, sans image externe.
 
 M4 réutilise le paysage original du jeu. Les écussons, les variantes des troupes, la grange et le caravansérail sont générés par les scripts du projet sans asset externe.
+
+## Audio M4
+
+Les quatre WAV de `assets/audio/` ont été générés pour ce projet avec Sound d’OpenAI. Les [conditions d’utilisation d’OpenAI](https://openai.com/policies/terms-of-use/) s’appliquent aux générations. Aucune licence tierce de banque sonore ni licence Creative Commons revendiquée. Le morceau instrumental `village.wav` a été raccordé pour tourner en boucle. Les effets `marche.wav`, `chantier.wav` et `cloche.wav` ont été séparés et adoucis aux extrémités.

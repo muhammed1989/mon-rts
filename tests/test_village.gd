@@ -55,7 +55,7 @@ func _initialize() -> void:
 	for v in [a,b]:
 		for i in 4:
 			v.assign([12+i],[Vector2i(13,26),Vector2i(15,15),Vector2i(31,23),Vector2i(24,28)][i])
-		for step in 340:
+		for step in 760:
 			v.advance()
 		print(v.stock)
 		if v.stock.food <= 160 or v.stock.wood <= 180 or v.stock.stone <= 80 or v.stock.gold <= 40:
@@ -76,7 +76,7 @@ func _initialize() -> void:
 			quit(4)
 			return
 		var food: int = v.stock.food
-		for t in 500:
+		for t in 800:
 			v.advance()
 		if v.units.size() != 17 or v.stock.food <= food:
 			quit(5)

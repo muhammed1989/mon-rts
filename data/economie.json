@@ -5,9 +5,8 @@
 			"food": 40
 		},
 		"ticks": 100,
-		"yield_per_second": 4,
-		"capacity": 12,
-		"berry_rate": 2
+		"capacity": 10,
+		"yield_per_100_seconds": {"food":52,"wood":65,"stone":60,"gold":64}
 	},
 	"house": {
 		"name": "Maison",
@@ -25,7 +24,7 @@
 		},
 		"ticks": 240,
 		"beds": 0,
-		"yield_per_second": 4
+		"yield_per_100_seconds": 65
 	},
 	"hall": {
 		"name": "Halle"

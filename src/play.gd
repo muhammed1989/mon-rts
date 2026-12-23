@@ -10,6 +10,7 @@ const Battle = preload("res://src/simulation/battle.gd")
 const Stage = preload("res://src/stage.gd")
 var world: Battle
 var stage: Stage
+var sound := preload("res://src/game_audio.gd").new()
 const UI_SCALE := 0.81
 const ARMY_BUTTON := Rect2(48,71,122,28)
 const HALL_BUTTON := Rect2(48,36,107,30)
@@ -20,6 +21,12 @@ const PANEL := Rect2(18,130,570,444)
 const Icons = preload("res://src/build_icons.gd")
 var icons: Icons
 const BUILD_BUTTON := Rect2(513,71,112,28)
+const IDLE_BUTTON := Rect2(629,71,165,28)
+const RESOURCE_BAR := Rect2(158,36,637,30)
+var idle_ids := []
+var last_idle := -1
+var palette_auto := false
+var palette_origin := Vector2.ZERO
 var palette_open := false
 const SOURCES := {"food":"Buisson","wood":"Arbre","stone":"Pierre","gold":"Filon d’or"}
 var menu := false
@@ -59,6 +66,8 @@ func edge_direction(pos: Vector2) -> Vector2:
 	if not Rect2(Vector2.ZERO,size).has_point(pos) or panning or help.visible:
 		return Vector2.ZERO
 	var edge := 44.0
+	if RESOURCE_BAR.has_point(pos):
+		return Vector2.UP
 	if pos.y < 101 and pos.x >= edge and pos.x < size.x-edge and not mini_rect().has_point(pos):
 		return Vector2.UP
 	return Vector2(int(pos.x >= size.x-edge)-int(pos.x < edge),
@@ -189,16 +198,25 @@ func draw_sword(h: Control) -> void:
 
 
 func _ready() -> void:
+	add_child(sound)
+	get_tree().auto_accept_quit = false
 	set_process(false)
 	set_process_input(false)
 	var chooser := preload("res://src/choice.gd").new()
 	add_child(chooser)
 	chooser.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	chooser.chosen.connect(start_game,CONNECT_ONE_SHOT)
+	chooser.exit_requested.connect(sound.finish)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
+		sound.finish()
 
 
 func start_game(nation: Dictionary) -> void:
 	world = Battle.new(1777,nation)
+	idle_ids = world.idle_workers()
 	icons = Icons.new()
 	stage = Stage.new()
 	field = Node2D.new()
@@ -281,8 +299,13 @@ func _process(delta: float) -> void:
 	var dir := Vector2.ZERO
 	dir.x = float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_A))
 	dir.y = float(Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_W))
-	if pointer_inside and get_window().has_focus() and dir == Vector2.ZERO:
-		dir = edge_direction(cursor)
+	# Relire la position locale à chaque image, même au-dessus du HUD immobile.
+	if get_window().has_focus() and dir == Vector2.ZERO:
+		var actual := get_local_mouse_position()
+		if RESOURCE_BAR.has_point(actual):
+			dir = Vector2.UP
+		elif pointer_inside:
+			dir = edge_direction(cursor)
 	center += dir.normalized()*delta*680/zoom
 	update_camera()
 	accumulator += delta * World.RATE
@@ -292,6 +315,12 @@ func _process(delta: float) -> void:
 		accumulator -= 1.0
 	countdown -= delta
 	selection = selection.filter(world.owned)
+	var now_idle := world.idle_workers()
+	if now_idle.size() > idle_ids.size():
+		sound.cue("cloche")
+	idle_ids = now_idle
+	if palette_auto and palette_open and not palette_area().has_point(cursor):
+		palette_open = false
 	if resource_count != world.deposits.size():
 		refresh_overview()
 	icons.refresh(world)
@@ -326,6 +355,32 @@ func pick(a: Vector2, b: Vector2, additive: bool) -> void:
 			selection.erase(closest)
 		elif not selection.has(closest):
 			selection.append(closest)
+		if selection == [closest] and can_build():
+			open_worker_palette()
+
+
+func open_worker_palette() -> void:
+	palette_open = true
+	palette_auto = true
+	palette_origin = cursor
+
+
+func palette_area() -> Rect2:
+	return build_panel().expand(palette_origin).grow(18)
+
+
+func focus_idle() -> void:
+	idle_ids = world.idle_workers()
+	if idle_ids.is_empty():
+		say("Tous les villageois sont occupés")
+		return
+	last_idle = idle_ids[(idle_ids.find(last_idle)+1)%idle_ids.size()]
+	selection = [last_idle]
+	menu = false
+	mode = ""
+	palette_open = false
+	center = shown(last_idle)
+	update_camera()
 
 
 func _input(e: InputEvent) -> void:
@@ -341,6 +396,13 @@ func _input(e: InputEvent) -> void:
 		if help.visible:
 			return
 		match e.keycode:
+			KEY_F2:
+				sound.music.stream_paused = not sound.music.stream_paused
+				say("Musique coupée" if sound.music.stream_paused else "Musique activée")
+			KEY_F3:
+				sound.toggle_effects()
+				say("Bruitages activés" if sound.effects_enabled else "Bruitages coupés")
+			KEY_I: focus_idle()
 			KEY_B: toggle_army()
 			KEY_C: command(5)
 			KEY_L: command(6)
@@ -358,7 +420,7 @@ func _input(e: InputEvent) -> void:
 				elif palette_open:
 					palette_open = false
 				elif selection.is_empty():
-					get_tree().quit()
+					sound.finish()
 				else:
 					selection.clear()
 			KEY_SPACE:
@@ -374,6 +436,8 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
 		pointer_inside = true
 		cursor = e.position
+		if palette_open and palette_auto and not palette_area().has_point(cursor):
+			palette_open = false
 		if panning:
 			center -= e.relative/zoom
 			update_camera()
@@ -394,8 +458,12 @@ func _input(e: InputEvent) -> void:
 				update_camera()
 		MOUSE_BUTTON_LEFT:
 			if e.pressed:
+				if IDLE_BUTTON.has_point(cursor) and not idle_ids.is_empty():
+					focus_idle()
+					return
 				if BUILD_BUTTON.has_point(cursor) and can_build():
 					palette_open = not palette_open
+					palette_auto = false
 					return
 				if HALL_BUTTON.has_point(cursor):
 					command(4)
@@ -428,6 +496,7 @@ func _input(e: InputEvent) -> void:
 				if mode != "" and not on_map:
 					if world.build(selection,Vector2i((p/S).floor()),mode):
 						mode = ""
+						sound.cue("chantier")
 					say(world.message)
 					return
 			if e.pressed and on_map:
@@ -459,10 +528,14 @@ func _input(e: InputEvent) -> void:
 							enemy = id
 				if enemy >= 0:
 					targets = world.assault(selection,enemy)
+					if not targets.is_empty():
+						sound.cue("marche")
 					say("Assaut lancé" if not targets.is_empty() else "Sélectionne les soldats avec T")
 					flash = 1.1
 					return
 				targets = world.assign(selection,point)
+				if not targets.is_empty() and selection.any(func(id): return not world.units[id].has("worker")):
+					sound.cue("marche")
 				if world.deposits.has(point):
 					countdown = 0
 				flash = 1.1
@@ -719,6 +792,8 @@ func hover_info(h: Control) -> void:
 
 
 func over_ui(pos: Vector2) -> bool:
+	if IDLE_BUTTON.has_point(pos) and not idle_ids.is_empty():
+		return true
 	return mini_rect().has_point(pos) or (menu and PANEL.has_point(pos/UI_SCALE)) or (
 		show_build_menu() and build_panel().has_point(pos)) or (
 		Rect2(48,36,836,32).has_point(pos)) or Rect2(48,71,458,32).has_point(pos) or (
@@ -726,6 +801,11 @@ func over_ui(pos: Vector2) -> bool:
 
 
 func economy_hud(h: Control) -> void:
+	if not idle_ids.is_empty():
+		h.draw_rect(IDLE_BUTTON,INK)
+		var pulse := 0.5+0.5*sin(world.tick*0.22)
+		h.draw_circle(IDLE_BUTTON.position+Vector2(12,14),4,Color("d77732").lerp(IVORY,pulse))
+		label(h,IDLE_BUTTON.position+Vector2(23,19),"I   Sans tâche  •  %d" % idle_ids.size(),GOLD,13)
 	for i in world.jobs:
 		var u: Dictionary = world.units[i]
 		var p: Vector2i = world.jobs[i]
