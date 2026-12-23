@@ -4,6 +4,14 @@ Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur 
 
 ## M4 — Choisir une civilisation
 
+### Correctif M4 — Chantiers successifs
+
+Garder le même villageois sélectionné et répéter **M** puis un clic gauche par maison. Chaque chantier accepté est payé une fois et ajouté à sa file. Le villageois termine les bâtiments dans l’ordre de pose et ignore ceux déjà achevés par un autre. Le compteur affiche le nombre de travaux en attente. Un ordre explicite de déplacement ou de récolte interrompt la file de cet ouvrier. Les fondations restent disponibles pour une reprise par clic droit.
+
+La simulation inclut les files dans son empreinte. Le scénario `tests/test_village.gd` vérifie cinq maisons contiguës, un chantier partagé, les coûts, l’interruption et la répétition déterministe.
+
+### Lancer une partie
+
 1. Ouvrir **Jouer** et cliquer sur la carte des Français ou des Turcs ottomans. Les touches 1 et 2 sélectionnent les cartes visibles. Relancer le jeu pour changer de peuple.
 2. Sélectionner un villageois et cliquer sur **+ Construire**. La dernière miniature est le bâtiment exclusif, disponible dès l’âge I pour 75 bois et 25 pierres. Prévoir du bois supplémentaire pour la ferme, la caserne et l’âge II.
 3. À l’âge II, ouvrir la caserne avec B pour former l’unité spéciale, puis H pour la recherche exclusive. Les deux options sont en turquoise. Les unités spéciales ont un casque doré.

@@ -737,7 +737,10 @@ func economy_hud(h: Control) -> void:
 	if not selection.is_empty() and world.jobs.has(selection[0]):
 		var worker: Dictionary = world.units[selection[0]]
 		var task: Vector2i = world.jobs[selection[0]]
-		if worker.drop != world.NONE:
+		if world.build_queues.has(selection[0]):
+			var pending: int = world.build_queues[selection[0]].size()-1
+			msg = "%s • %d en attente" % [world.rules[world.sites[task].kind].name,pending]
+		elif worker.drop != world.NONE:
 			msg = "Livraison • %d %s" % [worker.load,names[worker.cargo].to_lower()]
 		elif world.reserves.has(task):
 			msg = "%s • reste %d / %d" % [names[world.source(task)],world.reserves[task],world.rules.reserves[world.source(task)]]

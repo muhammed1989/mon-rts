@@ -10,6 +10,7 @@ var reserves := {}
 var sites := {}
 var footprint := {}
 var jobs := {}
+var build_queues := {}
 var queued := 0
 var remaining := 0
 var age := 1
@@ -74,8 +75,9 @@ func valid(p: Vector2i) -> bool:
 		var cell: Vector2i = p+d
 		if footprint.has(cell) or not free_ground(cell) or tile(cell) != MEADOW or occupied.has(cell):
 			return false
-		for u in units:
-			if u.goal == cell and u.get("hp",1) > 0:
+		for id in units.size():
+			var u := units[id]
+			if u.goal == cell and u.get("hp",1) > 0 and not build_queues.has(id):
 				return false
 	return true
 
@@ -103,16 +105,15 @@ func build(ids: Array, p: Vector2i, kind: String) -> bool:
 		return false
 	add_site(p,kind,int(rules[kind].ticks))
 	# Refuser une construction qui couperait la route d'une unité.
-	var possible := false
-	for id in crew:
-		for d in [Vector2i.LEFT,Vector2i.UP,Vector2i(2,0),Vector2i(0,2),Vector2i(1,2),Vector2i(2,1),Vector2i(-1,1),Vector2i(1,-1)]:
-			var slot: Vector2i = p+d
-			if free_ground(slot) and (units[id].next == slot or not route(units[id].next,slot,false).is_empty()):
-				possible = true
-				break
-		if possible:
-			break
-	for u in units:
+	var possible := crew.any(func(id): return work_slot(id,p,false) != NONE)
+	for id in units.size():
+		var u := units[id]
+		if build_queues.has(id):
+			for site in build_queues[id]:
+				if work_slot(id,site,false) == NONE:
+					possible = false
+					break
+			continue
 		if u.next != u.goal and route(u.next,u.goal,false).is_empty():
 			possible = false
 			break
@@ -124,11 +125,74 @@ func build(ids: Array, p: Vector2i, kind: String) -> bool:
 		for d in FOOT:
 			footprint.erase(p+d)
 		return false
-	for u in units:
+	for id in units.size():
+		var u := units[id]
 		u.path = route(u.next,u.goal,false)
+		if build_queues.has(id) and u.next != u.goal and u.path.is_empty():
+			start_site(id)
 	assign(crew,p)
-	message = "Construction en cours"
+	message = "Construction en cours • %d en attente" % (build_queues[crew[0]].size()-1)
 	return true
+
+
+# Chercher une place accessible même si un chantier voisin bouche un côté.
+func work_slot(id: int, p: Vector2i, avoid_goals: bool) -> Vector2i:
+	var origin: Vector2i = units[id].next
+	var reserved := {}
+	if avoid_goals:
+		for other in units.size():
+			if other != id and units[other].get("hp",1) > 0:
+				reserved[units[other].goal] = true
+	var best := NONE
+	var distance := 2147483647
+	for y in range(-1,3):
+		for x in range(-1,3):
+			var slot := p+Vector2i(x,y)
+			if not free_ground(slot) or reserved.has(slot):
+				continue
+			var score := origin.distance_squared_to(slot)
+			if score < distance and (origin == slot or not route(origin,slot,false).is_empty()):
+				best = slot
+				distance = score
+				if not avoid_goals or score == 0:
+					return best
+	return best
+
+
+func start_site(id: int) -> void:
+	var p: Vector2i = build_queues[id][0]
+	jobs[id] = p
+	var slot := work_slot(id,p,true)
+	if slot == NONE:
+		# Attendre sur place si tous les postes sont temporairement occupés.
+		var u := units[id]
+		u.goal = u.next
+		u.path.clear()
+	else:
+		super.order([id],slot)
+
+
+func finish_site(p: Vector2i) -> void:
+	var kind: String = sites[p].kind
+	capacity += int(rules[kind].beds)
+	if kind == "farm":
+		links.clear()
+	for id in build_queues.keys():
+		var queue: Array = build_queues[id]
+		# Un autre villageois a pu achever ce chantier avant notre arrivée.
+		queue.erase(p)
+		if jobs[id] != p:
+			continue
+		if not queue.is_empty():
+			start_site(id)
+			continue
+		build_queues.erase(id)
+		if kind != "farm":
+			jobs.erase(id)
+		elif units[id].load > 0:
+			send_load(id)
+		else:
+			super.order([id],p)
 
 
 func source(p: Vector2i) -> String:
@@ -141,7 +205,19 @@ func assign(ids: Array, p: Vector2i) -> Array:
 	var target: Vector2i = footprint.get(p,p)
 	var crew := workers(ids)
 	var construction: bool = sites.has(target) and sites[target].left > 0
-	if not crew.is_empty() and (construction or source(target) != ""):
+	if construction and not crew.is_empty():
+		var goals := []
+		for id in crew:
+			if not build_queues.has(id):
+				build_queues[id] = [target]
+				units[id].drop = NONE
+				units[id].work_ticks = 0
+				start_site(id)
+			elif not build_queues[id].has(target):
+				build_queues[id].append(target)
+			goals.append(units[id].goal)
+		return goals
+	if not crew.is_empty() and source(target) != "":
 		var slots := order(crew,target)
 		for id in crew:
 			var u := units[id]
@@ -153,13 +229,14 @@ func assign(ids: Array, p: Vector2i) -> Array:
 						var edge: Vector2i = u.goal+Vector2i(x,y)
 						if deposits.get(edge) == deposits[target] and u.goal.distance_squared_to(edge) < u.goal.distance_squared_to(jobs[id]):
 							jobs[id] = edge
-			if u.load > 0 and not construction:
+			if u.load > 0:
 				send_load(id)
 		return slots
 	if sites.has(target) and sites[target].left == 0 and (target == HALL or rules[sites[target].kind].has("accepts")):
 		for id in crew:
 			var u := units[id]
 			if u.load > 0 and (target == HALL or u.cargo in rules[sites[target].kind].accepts):
+				build_queues.erase(id)
 				jobs[id] = NONE
 				send_load(id,target)
 		return []
@@ -168,6 +245,7 @@ func assign(ids: Array, p: Vector2i) -> Array:
 
 func order(ids: Array, target: Vector2i) -> Array:
 	for id in ids:
+		build_queues.erase(id)
 		jobs.erase(id)
 		if units[id].has("worker"):
 			units[id].drop = NONE
@@ -287,21 +365,14 @@ func advance() -> void:
 			deposit_load(id)
 		elif not working(id):
 			if u.cell == u.next and u.cell == u.goal and tick%RATE == id%RATE:
-				super.order([id],p)
+				if build_queues.has(id):
+					start_site(id)
+				else:
+					super.order([id],p)
 		elif sites.has(p) and sites[p].left > 0:
 			sites[p].left -= 1
 			if sites[p].left == 0:
-				capacity += int(rules[sites[p].kind].beds)
-				if sites[p].kind == "farm":
-					links.clear()
-				for other in jobs.keys():
-					if jobs[other] == p:
-						if sites[p].kind != "farm":
-							jobs.erase(other)
-						elif units[other].load > 0:
-							send_load(other)
-						else:
-							super.order([other],p)
+				finish_site(p)
 		else:
 			harvest(id,p)
 	if queued > 0:
@@ -341,4 +412,4 @@ func exit_cell(origin: Vector2i) -> Vector2i:
 
 
 func fingerprint() -> String:
-	return var_to_bytes([super(),age,stock,deposits,reserves,sites,jobs,queued,remaining,capacity]).hex_encode().sha256_text()
+	return var_to_bytes([super(),age,stock,deposits,reserves,sites,jobs,build_queues,queued,remaining,capacity]).hex_encode().sha256_text()

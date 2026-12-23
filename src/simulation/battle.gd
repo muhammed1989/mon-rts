@@ -229,6 +229,7 @@ func remove_unit(id: int) -> void:
 	occupied.erase(u.cell)
 	occupied.erase(u.next)
 	jobs.erase(id)
+	build_queues.erase(id)
 	u.fallen_at = tick
 	u.hp = 0
 	u.next = u.cell
