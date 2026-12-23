@@ -26,7 +26,8 @@ func _init(map_seed := 1777) -> void:
 			match tile(p):
 				PINE: deposits[p] = "wood"
 				STONE: deposits[p] = "stone"
-	for p in [Vector2i(13,26),Vector2i(14,26),Vector2i(27,20),Vector2i(43,27),Vector2i(64,14),Vector2i(75,49),Vector2i(27,58),Vector2i(89,25)]:
+	for p in [Vector2i(12,26),Vector2i(13,26),Vector2i(14,26),Vector2i(12,27),Vector2i(13,27),
+			Vector2i(27,20),Vector2i(43,27),Vector2i(64,14),Vector2i(75,49),Vector2i(27,58),Vector2i(89,25)]:
 		deposits[p] = "food"
 	for p in [Vector2i(24,28),Vector2i(25,28),Vector2i(33,18),Vector2i(45,28),Vector2i(61,56),Vector2i(78,9),Vector2i(74,38),Vector2i(22,52)]:
 		deposits[p] = "gold"

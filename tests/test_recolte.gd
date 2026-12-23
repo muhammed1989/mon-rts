@@ -7,6 +7,15 @@ func _initialize() -> void:
 	var a := Village.new()
 	var b := Village.new()
 	for v in [a,b]:
+		for pair in [[Vector2i(15,15),Vector2i(15,14),100],[Vector2i(31,23),Vector2i(31,24),350],
+				[Vector2i(24,28),Vector2i(25,28),800]]:
+			for step in v.RATE:
+				v.harvest(13,pair[0])
+			if v.reserves[pair[0]] != pair[2]-4 or v.reserves[pair[1]] != pair[2]:
+				quit(8)
+				return
+			v.units[13].load = 0
+			v.units[13].cargo = ""
 		var bush := Vector2i(13,26)
 		var food: int = v.stock.food
 		v.assign([12],bush)
@@ -16,10 +25,10 @@ func _initialize() -> void:
 			var u: Dictionary = v.units[12]
 			if u.drop == v.HALL and v.stock.food == food:
 				carried = true
-			if v.stock.food + u.load + v.reserves.get(bush,0) != food+300:
+			if v.stock.food + u.load + v.reserves.get(bush,0) != food+125 or v.reserves[Vector2i(14,26)] != 125:
 				quit(1)
 				return
-		if not carried or v.stock.food != food+300 or v.deposits.has(bush) or not v.free_ground(bush):
+		if not carried or v.stock.food != food+125 or v.deposits.has(bush) or not v.free_ground(bush):
 			quit(2)
 			return
 		var mill := Vector2i(25,17)
@@ -41,7 +50,7 @@ func _initialize() -> void:
 				delivered = true
 			if v.working(13) and v.footprint.get(farmer.cell) == farm:
 				worked = true
-		if not delivered or not worked or v.stock.food <= food+300 or v.valid(farm):
+		if not delivered or not worked or v.stock.food <= food+125 or v.valid(farm):
 			quit(5)
 			return
 		v.order([13],Vector2i(26,21))

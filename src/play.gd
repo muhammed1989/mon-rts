@@ -21,7 +21,7 @@ const Icons = preload("res://src/build_icons.gd")
 var icons: Icons
 const BUILD_BUTTON := Rect2(513,71,112,28)
 var palette_open := false
-var hover_time := 0.0
+const SOURCES := {"food":"Buisson","wood":"Arbre","stone":"Pierre","gold":"Filon d’or"}
 var menu := false
 var camp_index := -1
 var mode := ""
@@ -281,16 +281,8 @@ func _process(delta: float) -> void:
 	var dir := Vector2.ZERO
 	dir.x = float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_A))
 	dir.y = float(Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_W))
-	var by_mouse := pointer_inside and get_window().has_focus() and dir == Vector2.ZERO
-	if by_mouse:
+	if pointer_inside and get_window().has_focus() and dir == Vector2.ZERO:
 		dir = edge_direction(cursor)
-	# Laisser le temps de cliquer sur un raccourci sans déplacer la vue.
-	if by_mouse and dir == Vector2.UP and over_ui(cursor):
-		hover_time += delta
-		if hover_time < 0.35:
-			dir = Vector2.ZERO
-	else:
-		hover_time = 0.0
 	center += dir.normalized()*delta*680/zoom
 	update_camera()
 	accumulator += delta * World.RATE
@@ -501,6 +493,7 @@ func label(h: Control, pos: Vector2, msg: String, color: Color, px := 16) -> voi
 
 
 func draw_hud(h: Control) -> void:
+	draw_reserves(h)
 	if dragging:
 		var start := field.position + anchor*zoom
 		var rect := Rect2(start,cursor-start).abs()
@@ -654,6 +647,35 @@ func symbol(h: Control,p: Vector2,k: String) -> void:
 			h.draw_line(p+Vector2(-4,-8),p+Vector2(8,3),GOLD if k == "gold" else IVORY,4)
 
 
+func reserve_text(cell: Vector2i) -> String:
+	var kind: String = world.deposits[cell]
+	return "%s • %d / %d" % [SOURCES[kind],world.reserves[cell],world.rules.reserves[kind]]
+
+
+func draw_reserves(h: Control) -> void:
+	var active := {}
+	for cell in world.jobs.values():
+		if world.reserves.has(cell):
+			active[cell] = true
+	var hover := Vector2i((local_point(cursor)/S).floor())
+	if pointer_inside and not dragging and mode.is_empty() and not over_ui(cursor) and world.reserves.has(hover):
+		active[hover] = true
+	else:
+		hover = world.NONE
+	for cell in active:
+		var kind: String = world.deposits[cell]
+		var tile := Rect2(field.position+Vector2(cell)*S*zoom,Vector2.ONE*S*zoom)
+		if not tile.intersects(Rect2(Vector2.ZERO,size)):
+			continue
+		if cell == hover:
+			h.draw_rect(tile,GOLD,false,2)
+		var w := minf(38,S*zoom-3)
+		var pos := Vector2(tile.get_center().x-w/2,tile.end.y-6)
+		var ratio := float(world.reserves[cell])/float(world.rules.reserves[kind])
+		h.draw_rect(Rect2(pos-Vector2(1,1),Vector2(w+2,6)),INK)
+		h.draw_rect(Rect2(pos,Vector2(w*ratio,4)),GOLD if cell == hover else Color("75e4c0"))
+
+
 func hover_info(h: Control) -> void:
 	if not pointer_inside or dragging or not mode.is_empty() or over_ui(cursor):
 		return
@@ -663,7 +685,7 @@ func hover_info(h: Control) -> void:
 	var info := ""
 	if world.deposits.has(cell):
 		icon = world.deposits[cell]
-		info = "%s  •  reste %d / %d" % [names[icon],world.reserves[cell],world.rules.reserves[icon]]
+		info = reserve_text(cell)
 	elif world.sites.has(key):
 		var site: Dictionary = world.sites[key]
 		info = world.rules[site.kind].name
@@ -743,7 +765,7 @@ func economy_hud(h: Control) -> void:
 		elif worker.drop != world.NONE:
 			msg = "Livraison • %d %s" % [worker.load,names[worker.cargo].to_lower()]
 		elif world.reserves.has(task):
-			msg = "%s • reste %d / %d" % [names[world.source(task)],world.reserves[task],world.rules.reserves[world.source(task)]]
+			msg = reserve_text(task)
 		elif world.source(task) == "food":
 			msg = "Culture de la ferme"
 	if mode != "":

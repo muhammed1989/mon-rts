@@ -52,10 +52,10 @@
 		]
 	},
 	"reserves": {
-		"food": 300,
-		"wood": 120,
-		"gold": 180,
-		"stone": 160
+		"food": 125,
+		"wood": 100,
+		"gold": 800,
+		"stone": 350
 	},
 	"sawmill": {
 		"name": "Scierie",

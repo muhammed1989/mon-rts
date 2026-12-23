@@ -120,6 +120,8 @@ func run() -> void:
 	check(game.edge_direction(game.HALL_BUTTON.get_center()) == Vector2.UP,"Défilement sur la halle")
 	check(game.edge_direction(game.CREW_BUTTON.get_center()) == Vector2.UP,"Défilement sur les raccourcis")
 	check(game.edge_direction(Vector2(640,1)) == Vector2.UP,"Bord haut")
+	for x in [220,348,476,604,732]:
+		check(game.edge_direction(Vector2(x,51)) == Vector2.UP,"Survol compteur "+str(x))
 	check(game.edge_direction(game.size/2) == Vector2.ZERO,"Centre")
 	game.center = Vector2(25,23)*48
 	game.zoom = 0.85
