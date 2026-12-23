@@ -58,7 +58,7 @@
 	},
 	"sawmill": {
 		"name": "Scierie",
-		"age": 2,
+		"age": 1,
 		"cost": {
 			"wood": 55,
 			"stone": 15
@@ -71,7 +71,7 @@
 	},
 	"quarry": {
 		"name": "Dépôt minier",
-		"age": 3,
+		"age": 1,
 		"cost": {
 			"wood": 65,
 			"stone": 35

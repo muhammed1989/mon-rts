@@ -4,6 +4,12 @@ Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur 
 
 ## M4 — Choisir une civilisation
 
+### Correctif M4 — Dépôts de proximité dès l’âge I
+
+1. Sélectionner un villageois et poser le bâtiment sur un terrain libre près de la ressource. **X** prépare la scierie pour le bois, **G** le dépôt minier pour l’or et la pierre, **L** le moulin pour les baies et les champs. Les mêmes choix figurent dans les miniatures de construction.
+2. À chaque départ en livraison, les travailleurs choisissent automatiquement une entrée libre du bâtiment compatible achevé qui nécessite le moins de cases à parcourir. La halle et les bâtiments propres aux civilisations participent à ce choix. Le villageois sélectionné affiche sa destination pendant le trajet. Le stock augmente à la livraison.
+3. La simulation parcourt la grille en largeur dans un ordre fixe. Le test `tests/test_quartier.gd` contrôle les livraisons, la reprise de la récolte, les détours et l’exclusion des chantiers.
+
 ### Correctif M4 — Voix ottomanes et évolution du village
 
 1. Choisir les Turcs ottomans. Sélection, marche, attaque, chute de tour, construction et travail déclenchent des répliques adaptées. Une voix répond par groupe. Les variantes alternent et un nouvel ordre peut interrompre la réponse précédente.
@@ -73,7 +79,7 @@ La carte passe de 64 × 48 à 96 × 72 cases, soit 2,25 fois la surface initiale
 
 1. Les bois au nord et au sud sont plus éloignés de la halle. Les recrues cherchent une place libre devant la porte, puis sur les côtés. Si toutes les sorties sont bloquées, la formation attend une place.
 2. Les trajets de livraison s’ajoutent au temps de travail. Les rendements actualisés figurent dans la section M4.
-3. Cliquer sur **+ Construire** et survoler une miniature pour voir le rôle du bâtiment, son coût et l’âge requis. Les images grises se colorent au déblocage. La scierie reçoit le bois dès l’âge II, le dépôt minier reçoit la pierre et l’or dès l’âge III et le manoir ajoute 12 places à l’âge IV.
+3. Cliquer sur **+ Construire** et survoler une miniature pour voir le rôle du bâtiment, son coût et l’âge requis. Les images grises se colorent au déblocage. Depuis le correctif M4, tous les dépôts sont disponibles dès l’âge I. Le manoir ajoute 12 places à l’âge IV.
 4. Cliquer sur la halle pour suivre le recrutement, les technologies et le changement d’âge. Ouvrir la caserne concernée pour suivre la formation militaire. Les barres indiquent la progression de la commande active.
 5. Le test `tests/test_quartier.gd` vérifie les sorties, les restrictions par âge, les livraisons spécialisées et la capacité du manoir dans deux simulations identiques.
 

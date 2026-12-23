@@ -464,6 +464,8 @@ func _input(e: InputEvent) -> void:
 			KEY_B: toggle_army()
 			KEY_C: command(5)
 			KEY_L: command(6)
+			KEY_X: command(7)
+			KEY_G: command(8)
 			KEY_E: next_camp()
 			KEY_V: command(0)
 			KEY_M: command(1)
@@ -727,6 +729,8 @@ func draw_build_menu(h: Control) -> void:
 		var unlock := int(world.rules[k].get("age",1))
 		var hint := panel.position+Vector2(0,101 if panel.end.y+79 < size.y else -77)
 		var name_text: String = world.rules[k].name
+		if k in ["sawmill","quarry","mill"]:
+			name_text += "  ["+{"sawmill":"X","quarry":"G","mill":"L"}[k]+"]"
 		if unlock > world.age:
 			name_text += " • Âge %d requis" % unlock
 		h.draw_rect(Rect2(hint,Vector2(216,73)),INK)
@@ -744,10 +748,10 @@ func command(i: int) -> void:
 		0:
 			selection = world.workers(range(world.units.size()))
 			sound.reply(world,selection,"select")
-		1,2,5,6:
+		1,2,5,6,7,8:
 			if world.workers(selection).is_empty():
 				selection = world.workers(range(world.units.size()))
-			mode = {1:"house",2:"farm",5:"barracks",6:"mill"}[i]
+			mode = {1:"house",2:"farm",5:"barracks",6:"mill",7:"sawmill",8:"quarry"}[i]
 		3:
 			world.train()
 			say(world.message)
@@ -832,6 +836,8 @@ func hover_info(h: Control) -> void:
 	if world.deposits.has(cell):
 		icon = world.deposits[cell]
 		info = reserve_text(cell)
+		if can_build():
+			info += "  •  "+{"wood":"X  Scierie","stone":"G  Dépôt minier","gold":"G  Dépôt minier","food":"L  Moulin"}[icon]
 	elif world.sites.has(key):
 		var site: Dictionary = world.sites[key]
 		info = world.rules[site.kind].name
@@ -925,7 +931,7 @@ func economy_hud(h: Control) -> void:
 			var pending: int = world.build_queues[selection[0]].size()-1
 			msg = "%s • %d en attente" % [world.rules[world.sites[task].kind].name,pending]
 		elif worker.drop != world.NONE:
-			msg = "Livraison • %d %s" % [worker.load,names[worker.cargo].to_lower()]
+			msg = "%d %s  →  %s" % [worker.load,names[worker.cargo].to_lower(),world.rules[world.sites[worker.drop].kind].name]
 		elif world.reserves.has(task):
 			msg = reserve_text(task)
 		elif world.source(task) == "food":

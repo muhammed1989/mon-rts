@@ -266,18 +266,45 @@ func order(ids: Array, target: Vector2i) -> Array:
 
 func send_load(id: int, forced := NONE) -> void:
 	var u := units[id]
-	var depot := HALL
-	if not u.cargo.is_empty():
-		for p in sites:
-			if u.cargo in rules[sites[p].kind].get("accepts",[]) and sites[p].left == 0 and u.cell.distance_squared_to(p) < u.cell.distance_squared_to(depot):
-				for offset in [Vector2i.LEFT,Vector2i.UP,Vector2i(2,0),Vector2i(0,2),Vector2i(1,2),Vector2i(2,1),Vector2i(-1,1),Vector2i(1,-1)]:
-					if u.next == p+offset or not route(u.next,p+offset,false).is_empty():
-						depot = p
-						break
-	if forced != NONE:
-		depot = forced
-	u.drop = depot
-	super.order([id],depot)
+	var reserved := {}
+	for other in units.size():
+		if other != id and units[other].get("hp",1) > 0:
+			reserved[units[other].goal] = true
+	var entrances := {}
+	for p in sites:
+		if sites[p].left > 0 or (forced != NONE and forced != p):
+			continue
+		if p != HALL and u.cargo not in rules[sites[p].kind].get("accepts",[]):
+			continue
+		for y in range(-1,3):
+			for x in range(-1,3):
+				var cell: Vector2i = p+Vector2i(x,y)
+				if free_ground(cell) and not reserved.has(cell):
+					entrances[cell.y*WIDTH+cell.x] = p
+	# Parcours en largeur sur la grille praticable. La première entrée trouvée
+	# minimise le trajet réel, même si une rivière sépare deux dépôts.
+	if links.is_empty():
+		refresh_links()
+	var queue := PackedInt32Array([u.next.y*WIDTH+u.next.x])
+	var seen := PackedByteArray()
+	seen.resize(WIDTH*HEIGHT)
+	seen[queue[0]] = 1
+	var head := 0
+	while head < queue.size() and not entrances.is_empty():
+		var index := queue[head]
+		head += 1
+		if entrances.has(index):
+			u.drop = entrances[index]
+			super.order([id],Vector2i(index%WIDTH,index/WIDTH))
+			return
+		for n in links[index]:
+			if not seen[n]:
+				seen[n] = 1
+				queue.append(n)
+	# Aucun accès libre pour le moment. Garder la charge et réessayer.
+	u.drop = HALL if forced == NONE else forced
+	u.goal = u.next
+	u.path.clear()
 
 
 func at_site(p: Vector2i, cell: Vector2i) -> bool:
@@ -290,7 +317,7 @@ func deposit_load(id: int) -> void:
 		return
 	if not at_site(u.drop,u.cell):
 		if u.cell == u.goal and tick%RATE == id%RATE:
-			super.order([id],u.drop)
+			send_load(id,u.drop if jobs[id] == NONE else NONE)
 		return
 	stock[u.cargo] += u.load
 	u.load = 0
