@@ -1,5 +1,9 @@
 extends Node3D
 
+const Models = preload("res://src/models.gd")
+var imported: ArrayMesh
+var accent_color := Color("174cba")
+
 # Une série d'instances par forme. Les dimensions sont en cases de terrain.
 var batches := {}
 var meshes := {}
@@ -72,7 +76,8 @@ func bake() -> void:
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mesh
 		meshes[key] = mesh
-		node.material_override = material
+		if not Models.catalog.nature.has(key):
+			node.material_override = material
 		add_child(node)
 	batches.clear()
 

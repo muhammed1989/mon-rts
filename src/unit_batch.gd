@@ -9,11 +9,33 @@ var distant: ArrayMesh
 func setup(model) -> void:
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	if model.imported:
+		multimesh.use_custom_data = true
+		detailed = model.imported
+		distant = simplify(detailed)
+		multimesh.mesh = detailed
+		gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
+		return
 	detailed = combine(model,false)
 	distant = combine(model,true)
 	multimesh.mesh = detailed
 	material_override = model.material
 	gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
+
+
+func simplify(source: ArrayMesh) -> ArrayMesh:
+	var importer := ImporterMesh.new()
+	for i in source.get_surface_count():
+		importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,source.surface_get_arrays(i))
+	importer.generate_lods(35,60,[])
+	var result := ArrayMesh.new()
+	for i in importer.get_surface_count():
+		var data := importer.get_surface_arrays(i)
+		if importer.get_surface_lod_count(i) > 0:
+			data[Mesh.ARRAY_INDEX] = importer.get_surface_lod_indices(i,0)
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+		result.surface_set_material(i,source.surface_get_material(i))
+	return result
 
 
 func combine(model, coarse: bool) -> ArrayMesh:
@@ -53,5 +75,7 @@ func update_instances(coarse: bool, area: Rect2) -> void:
 		var t := pivot.global_transform
 		if area.has_point(Vector2(t.origin.x,t.origin.z)):
 			multimesh.set_instance_transform(count,t)
+			if multimesh.use_custom_data:
+				multimesh.set_instance_custom_data(count,Color(pivot.get_meta("step",0.0),0,0,0))
 			count += 1
 	multimesh.visible_instance_count = count

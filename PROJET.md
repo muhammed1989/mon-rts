@@ -2,6 +2,21 @@
 
 Nom de travail d’un jeu original de stratégie médiévale et Renaissance sur PC Windows.
 
+## M4 — Étape visuelle 2, modèles libres
+
+1. Lancer **Jouer** pour retrouver la carte normale. La maison de l’âge I conserve son chaume. Les trois âges suivants utilisent des maisons à colombages différentes.
+2. Ouvrir **Galerie des modèles** sur le PC du producteur, ou lancer `godot --path . res://tests/galerie.tscn` après import dans Godot 4.8. Les touches **1 à 4** changent l’âge, **Tab** change de civilisation et **Échap** ferme la galerie. La scène présente les modèles hors partie, même avant leur déblocage.
+3. Vérifier les silhouettes, les couleurs des écus, les drapeaux et la lisibilité à chaque zoom. Les Français et les Ottomans sont jouables. Les teintes de Charles Quint, des Germains et des Chinois sont réservées dans le catalogue.
+
+### Organisation
+
+- Les 20 GLB sont répartis entre `assets/models/units/`, `buildings/` et `nature/`. Les sources, licences et adaptations figurent dans [CREDITS.md](CREDITS.md). Aucune dépendance payante ni installation de Blender n’est nécessaire au lancement.
+- Pour remplacer un modèle, importer un GLB statique centré, debout et tourné vers +Z puis changer le chemin dans `data/modeles.json`. Le nombre associé est la hauteur pour les unités et l’encombrement horizontal pour les bâtiments. Les environnements utilisent les dimensions de `src/land.gd`. Les couleurs explicites des civilisations priment sur la palette.
+- `src/models.gd` regroupe les surfaces, prépare les matériaux, les textures et leurs niveaux de filtrage. `src/cloth.gdshader` colore et anime les unités instanciées. La marche est simplifiée et le moulin reste fixe. Certains matériaux externes absents des fichiers Blender ont été remplacés par des couleurs. Le terrain conserve son relief visuel procédural et reçoit de la végétation et des éléments de sol Kenney.
+- Aucune règle de simulation modifiée pour cette étape. Le test `tests/test_modeles.gd` charge les modèles et vérifie que les deux galeries restent figées aux quatre âges. Les 11 autres scénarios passent aussi. En qualité Élevée sur RTX 2070 SUPER à 1280 × 720, l’essai court de 200 unités atteint 94,4 images/s en moyenne et 12,59 ms au 95e centile. Ce résultat ne garantit pas la même cadence en bataille.
+
+Prochaine étape après validation du producteur. Les notifications turques supplémentaires restent séparées de cette livraison visuelle.
+
 ## M4 — Interface compacte et détails du village
 
 1. Lancer **Jouer**. En haut à gauche, survoler une icône pour lire le nom et le montant de la ressource. Le survol des compteurs continue de faire remonter la caméra.

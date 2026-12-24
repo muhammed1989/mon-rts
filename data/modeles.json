@@ -1,0 +1,32 @@
+{
+	"palette": {
+		"francais": "437ade", "ottomans": "17a496", "charles_quint": "934abc",
+		"germains": "d98e16", "chinois": "b63256"
+	},
+	"units": {
+		"guard": ["res://assets/models/units/garde.glb", 1.14],
+		"worker": ["res://assets/models/units/ouvrier.glb", 1.08],
+		"bow": ["res://assets/models/units/tireur.glb", 1.15],
+		"rider": ["res://assets/models/units/cavalier.glb", 1.62]
+	},
+	"buildings": {
+		"house2": ["res://assets/models/buildings/pignon.glb", 2.15],
+		"house3": ["res://assets/models/buildings/logis.glb", 2.22],
+		"house4": ["res://assets/models/buildings/manoir.glb", 2.04],
+		"hall": ["res://assets/models/buildings/halle.glb", 2.65],
+		"quarry": ["res://assets/models/buildings/atelier.glb", 2.08],
+		"barracks": ["res://assets/models/buildings/forge.glb", 2.32],
+		"mill": ["res://assets/models/buildings/moulin.glb", 1.61],
+		"wagon": ["res://assets/models/buildings/wagon.glb", 0.94]
+	},
+	"nature": {
+		"pine": "res://assets/models/nature/tree_pineTallC_detailed.glb",
+		"fir": "res://assets/models/nature/tree_pineTallA_detailed.glb",
+		"oak": "res://assets/models/nature/tree_oak.glb",
+		"ground": "res://assets/models/nature/ground_grass.glb",
+		"grove": "res://assets/models/nature/tree_detailed_dark.glb",
+		"rock": "res://assets/models/nature/roche.glb",
+		"boulder": "res://assets/models/nature/rock_largeB.glb",
+		"grass": "res://assets/models/nature/grass_large.glb"
+	}
+}

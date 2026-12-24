@@ -52,7 +52,7 @@ func set_quality(level: int) -> void:
 func pivot_for(figure: Node3D, key: String, model) -> Node3D:
 	var pivot := Node3D.new()
 	figure.add_child(pivot)
-	if not model.meshes.is_empty():
+	if model.imported or not model.meshes.is_empty():
 		if not groups.has(key):
 			var batch := Batch.new()
 			batch.setup(model)
@@ -66,7 +66,7 @@ func add_unit(u: Dictionary) -> void:
 	var key: String = u.kind+str(u.team)
 	if not templates.has(key):
 		var body := Model.new()
-		body.body(u.model,u.team == 1,Color.from_string(scene_world.nation.color,Color.BLUE),u.kind == "champion")
+		body.body(u.model,u.team == 1,Model.Models.heraldry(scene_world.nation),u.kind == "champion")
 		var tool := Model.new()
 		tool.tool(u.model)
 		templates[key] = [body,tool]
@@ -81,7 +81,7 @@ func add_unit(u: Dictionary) -> void:
 		if u.model == "rider":
 			foot.position = Vector3(s*0.154,0.47,-0.29 if index < 2 else 0.29)
 			foot.scale.y = 1.75
-		foot.visible = u.kind not in ["engine","tower"]
+		foot.visible = u.kind not in ["engine","tower"] and not templates[key][0].imported
 
 	figures.append(figure)
 
@@ -95,11 +95,13 @@ func placement(view) -> void:
 		preview_kind = view.mode
 		if not preview_kind.is_empty():
 			var ghost := Model.new()
+			ghost.accent_color = Model.Models.heraldry(scene_world.nation)
 			ghost.building(scene_world.nation.building.model if preview_kind == "landmark" else preview_kind,preview_age)
 			ghost.material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			ghost.material.albedo_color = Color(0.9,1.0,0.84,0.63)
 			for mesh in ghost.get_children():
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mesh.transparency = 0.4
 			add_child(ghost)
 			preview = ghost
 	if preview:
@@ -119,6 +121,7 @@ func sync(view) -> void:
 				continue
 			buildings[cell].model.queue_free()
 		var model := Model.new()
+		model.accent_color = Model.Models.heraldry(scene_world.nation)
 		model.building(scene_world.nation.building.model if kind == "landmark" else kind,scene_world.age)
 		model.position = Land.ground(Vector2(cell)+Vector2.ONE)
 		for part in model.get_children():
@@ -165,14 +168,18 @@ func sync(view) -> void:
 			yaw = atan2(u.next.x-u.cell.x,u.next.y-u.cell.y)
 		figure.rotation.y = lerp_angle(figure.rotation.y,yaw,0.28)
 		figure.get_child(0).position.y = absf(step)*0.043
+		figure.get_child(0).set_meta("step",step)
 		var item := figure.get_child(1)
-		item.position = Vector3(0.257,0.465+absf(step)*0.042,0.137)
+		item.position = Vector3(0.174,0.49+absf(step)*0.042,0.092)
+		item.scale = Vector3.ONE*(0.69 if worker else 0.92)
 		item.rotation.x = 0.85+sin(clock*0.43)*0.99 if worker and scene_world.working(i) else 0.13
 		if u.model == "rider":
 			item.position.y += 0.48
+			item.position.x = 0.23
 			figure.get_child(4).rotation.x = -0.62*step
 			figure.get_child(5).rotation.x = 0.62*step
 		if u.kind == "engine":
+			item.scale = Vector3.ONE
 			item.position = Vector3(0,0.7,0.2-firing*0.25)
 			item.rotation.x = -0.21
 		elif not worker:

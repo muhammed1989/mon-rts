@@ -45,7 +45,7 @@ func configure(level: int) -> void:
 	sun.rotation = Vector3(-0.88,-0.98,0)
 	sun.light_color = Color("ffe2b3")
 	sun.light_energy = 1.34
-	sun.light_angular_distance = 0.55 if high else 0
+	sun.light_angular_distance = 0.16 if high else 0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_split_1 = 0.39 if high else 0.55
 	env.background_mode = Environment.BG_SKY

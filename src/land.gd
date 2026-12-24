@@ -25,6 +25,13 @@ func rand(a: float,b: float) -> float:
 func tree() -> void:
 	var h := rand(1.18,2.04)
 	var green := Color("185746").lerp(Color("638e43"),rand(0,0.86))
+	var key: String = ["pine","grove","fir","oak","pine","oak"][int(100*h)%6]
+	if shapes.has(key):
+		var span := 1.24*h
+		var t := Models.fit(shapes[key],span,true)
+		var width := 1.65 if key in ["pine","fir"] else 1.08
+		part(key,t.origin,t.basis.get_scale()*Vector3(width,1,width),Color.WHITE)
+		return
 	part("drum",Vector3(0,0.29,0),Vector3(0.19,0.6,0.19),Color("714932"))
 	# Silhouettes irrégulières sans tirage supplémentaire dans la génération du décor.
 	for j in 4:
@@ -43,6 +50,11 @@ func tree() -> void:
 
 func stone(gold: bool) -> void:
 	var col := Color("ea9a23") if gold else Color("939795")
+	if not gold and shapes.has("rock") and shapes.has("boulder"):
+		for k in ["rock","boulder"]:
+			var t := Models.fit(shapes[k],1.0 if k=="rock" else 0.69,false)
+			part(k,t.origin,t.basis.get_scale(),Color.WHITE)
+		return
 	for i in 5:
 		var k := 0.75 if i == 0 else rand(0.24,0.49)
 		var a := i*1.57
@@ -161,6 +173,9 @@ func terrain(world: World) -> void:
 				grass_tiles[zone] = {}
 			var resources := batches
 			batches = grass_tiles[zone]
+			if shapes.has("grass") and (x*37+y*13)%11 == 0:
+				at(p+Vector3(0.5,0,0.5),float(x+y))
+				part("grass",Vector3.ZERO,Vector3.ONE*0.68,Color.WHITE)
 			for i in 4:
 				var pos := p+Vector3(rand(0.06,0.94),0.002,rand(0.08,1.35))
 				at(pos,rand(-0.6,0.6))
@@ -176,6 +191,8 @@ func terrain(world: World) -> void:
 				for k in shapes:
 					starts[k] = batches.get(k,[]).size()
 				at(ground(Vector2(cell)+Vector2(rand(0.41,0.59),rand(0.4,0.6))),rand(0,TAU))
+				if shapes.has("ground") and world.deposits[cell] == "wood":
+					part("ground",Vector3(0,0.009,0),Vector3(0.68,1,0.68),Color.WHITE)
 				match world.deposits[cell]:
 					"wood": tree()
 					"stone": stone(false)
@@ -201,6 +218,10 @@ func terrain(world: World) -> void:
 
 
 func setup(world: World) -> void:
+	for key in Models.catalog.nature:
+		var model := Models.mesh(Models.catalog.nature[key])
+		if model:
+			shapes[key] = model
 	rng.seed = 19234
 	noise.seed = 326
 	noise.frequency = 0.13

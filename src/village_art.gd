@@ -100,6 +100,39 @@ func town_house() -> void:
 
 
 func building(kind: String, age := 1) -> void:
+	var key := "house"+str(age) if kind == "house" else kind
+	if Models.catalog.buildings.has(key) and Models.attach(self,key):
+		at(Vector3.ZERO,-0.5)
+		if kind == "hall" or kind == "barracks":
+			var high := 2.45 if kind == "hall" else 2.15
+			box(Vector3(-0.74,high/2,0.55),Vector3(0.06,high,0.06),TIMBER)
+			box(Vector3(-0.32,high-0.18,0.55),Vector3(0.84,0.43,0.055),accent_color)
+			box(Vector3(-0.49,high-0.18,0.59),Vector3(0.21,0.21,0.04),SUN,Vector3(0,0,PI/4))
+			for j in age:
+				box(Vector3(-0.71+j*0.12,high-0.43,0.56),Vector3(0.08,0.09,0.05),SUN)
+			if kind == "hall":
+				box(Vector3(0.33,1.3,-0.14),Vector3(0.52,0.93,0.52),PLASTER)
+				for s in [-1,1]:
+					box(Vector3(s*0.24+0.33,1.43,0.12),Vector3(0.07,0.6,0.07),TIMBER)
+					box(Vector3(0.33+s*0.09,1.54,0.13),Vector3(0.11,0.23,0.03),IRON)
+				for j in 3:
+					var w := 0.87-0.18*j
+					part("roof",Vector3(0.33,1.97+0.08*j,-0.14),Vector3(w,0.58-j*0.12,w),accent_color.darkened(0.38-j*0.09))
+		elif kind == "quarry":
+			Models.attach(self,"wagon",Vector3(-0.45,0,0.97),1.2)
+			for j in 5:
+				part("ball",Vector3(0.22+0.145*j,0.12,0.81),Vector3(0.24,0.32,0.22),SUN if j < 2 else IRON)
+		elif kind == "mill":
+			box(Vector3(0,0.31,0.43),Vector3(0.28,0.62,0.07),TIMBER)
+			for j in 3:
+				part("drum",Vector3(0,0.12+j*0.43,0),Vector3(1.02-0.18*j,0.077,1.02-0.18*j),TIMBER)
+			for s in [-1,1]:
+				box(Vector3(s*0.19,0.78,0.27),Vector3(0.11,0.19,0.05),IRON)
+		elif kind == "house":
+			for j in age:
+				part("drum",Vector3(-0.68,0.07+j*0.08,0.69),Vector3(0.12,0.54,0.12),TIMBER,Vector3(0,0,PI/2))
+		bake()
+		return
 	at(Vector3.ZERO,-0.48 if kind in ["hall","barracks","house","manor"] else -0.26)
 	box(Vector3(0,0.012,0),Vector3(1.86,0.036,2.1),Color("b69055"))
 	if kind == "house" and age == 1:
@@ -138,9 +171,10 @@ func building(kind: String, age := 1) -> void:
 				part("drum",center,Vector3(0.32,1.47,0.32),TIMBER,Vector3(PI/2,0,0))
 				part("drum",center+Vector3(0,0,0.74),Vector3(0.26,0.03,0.26),Color("f6c575"),Vector3(PI/2,0,0))
 	elif kind == "quarry":
+		Models.attach(self,"wagon",Vector3(-0.38,0,0.89),1.2)
 		box(Vector3(0,0.44,-0.23),Vector3(1.65,0.88,1.24),Color("817f79"))
 		part("roof",Vector3(0,1.21,-0.23),Vector3(1.9,0.76,1.63),Color("4b5c72"))
-		for i in 6:
+		for i in range(3,6):
 			part("ball",Vector3(-0.74+0.29*i,0.21,0.63),Vector3(0.42,0.53,0.49),SUN if i < 3 else Color("b8bcc2"))
 		box(Vector3(0.68,1.12,-0.63),Vector3(0.34,2.24,0.34),Color("924f32"))
 		box(Vector3(0.68,2.2,-0.63),Vector3(0.43,0.15,0.43),TIMBER)
@@ -266,6 +300,13 @@ func building(kind: String, age := 1) -> void:
 func body(kind: String, enemy: bool, accent := BLUE, elite := false) -> void:
 	var worker := kind == "worker"
 	var heraldry := Color("d22226") if enemy else accent
+	if Models.catalog.units.has(kind):
+		imported = Models.soldier(kind,heraldry,elite)
+		if imported:
+			var portrait := MeshInstance3D.new()
+			portrait.mesh = imported
+			add_child(portrait)
+			return
 	if kind == "tower":
 		part("coat",Vector3(0,0.82,0),Vector3(1.48,1.64,1.48),Color("ab9380"))
 		part("drum",Vector3(0,1.56,0),Vector3(1.39,0.26,1.39),TIMBER)

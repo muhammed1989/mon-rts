@@ -23,11 +23,12 @@ func refresh(world) -> void:
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		add_child(vp)
 		var model := Art.new()
+		model.accent_color = Art.Models.heraldry(world.nation)
 		var person: bool = world.army.has(key)
 		var shape: String = key
 		if person:
 			shape = world.army[key].get("model",key)
-			model.body(shape,key == "tower",Color.from_string(world.nation.color,Color.BLUE),key == "champion")
+			model.body(shape,key == "tower",model.accent_color,key == "champion")
 			model.rotation.y = -0.62 if shape == "engine" else -0.38
 			if shape != "tower":
 				var item := Art.new()
@@ -45,6 +46,8 @@ func refresh(world) -> void:
 		if key in KEYS and int(world.rules[key].get("age",1)) > world.age:
 			model.material.vertex_color_use_as_albedo = false
 			model.material.albedo_color = Color("888888")
+			for child in model.get_children():
+				child.material_override = model.material
 		vp.add_child(model)
 		var light := DirectionalLight3D.new()
 		light.rotation = Vector3(-0.87,-0.61,0)
